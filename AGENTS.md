@@ -79,7 +79,11 @@ All tasks use `mise`:
   (warnings are errors)
 - `mise run test` — run the specs with the library's own runner
 - `mise run test:coverage` — the same, with a line-coverage report
-- `mise run ci` — `fmt:check` → `lint` → `test`
+- `mise run test:version <version>` — run the specs on one Neovim release
+  (e.g. `0.11.7`) or `nightly`, installing it first
+- `mise run test:all` — `test:version` for each Neovim in the grid: 0.10.4,
+  0.11.7, 0.12.7, 0.13.0, and nightly
+- `mise run ci` — `fmt:check` → `lint` → `test:all`
 
 `mise.toml`'s `[env]` sets `VIMRUNTIME`, which `.emmyrc.json` loads as a type
 library; an editor sets it for its language server, but a shell does not.

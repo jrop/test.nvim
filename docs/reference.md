@@ -57,7 +57,7 @@ with `--isolate file` or `--isolate case`.
 | --- | --- |
 | 0 | Every case that ran passed. |
 | 1 | A case failed, a file failed to load or collect, or no files matched. |
-| 2 | An argument was invalid: an unknown option, a glob that does not parse, an `--isolate` other than `file` or `case`, a `--jobs` or `--timeout` that is not a whole number above 0, or a `--timeout` without `--isolate` or `--jobs`. |
+| 2 | An argument was invalid: an unknown option, a glob that does not parse (only on Neovim 0.12 or newer, because an older `vim.glob.to_lpeg` accepts every glob), an `--isolate` other than `file` or `case`, a `--jobs` or `--timeout` that is not a whole number above 0, or a `--timeout` without `--isolate` or `--jobs`. |
 
 ### Output
 

@@ -9,9 +9,9 @@ emmylua_check = "github:EmmyLuaLs/emmylua-analyzer-rust"
 emmylua_ls = "github:EmmyLuaLs/emmylua-analyzer-rust"
 
 [tools]
-neovim = "0.12.5"
+neovim = "0.13.0"
 stylua = "2.5.2"
-"github:jrop/nvim-bundle" = "0.5.3"
+"github:jrop/nvim-bundle" = "0.5.4"
 
 [tools.emmylua_check]
 version = "0.25.1"
@@ -67,9 +67,33 @@ run = "nvim -u NONE -i NONE -l lua/test/init.lua --isolate=case"
 [tasks."test:coverage"]
 run = "nvim -u NONE -i NONE -l lua/test/init.lua --coverage --isolate=case"
 
+[tasks."test:version"]
+usage = 'arg "<version>"'
+run = '''
+tool="aqua:neovim/neovim@$usage_version"
+[ "$usage_version" = nightly ] && tool='vfox:jdx/vfox-neovim@nightly'
+# With auto-install off, `mise exec` on a missing version warns and runs the
+# default `nvim` from PATH, so the suite would pass under the wrong version.
+# Installing first makes a missing version an error instead.
+mise install "$tool"
+# The nightly tag moves, so refresh it when its checksum changed.
+[ "$usage_version" = nightly ] && { mise upgrade "$tool" >/dev/null 2>&1 || true; }
+# The [env] VIMRUNTIME belongs to the default Neovim, and another version
+# cannot load that runtime's modules, so each version must find its own.
+unset VIMRUNTIME
+mise exec "$tool" -- nvim -u NONE -i NONE -l lua/test/init.lua --isolate=case
+'''
+
+[tasks."test:all"]
+run = '''
+for v in 0.10.4 0.11.7 0.12.7 0.13.0 nightly; do
+  mise run test:version "$v"
+done
+'''
+
 [tasks.ci]
 run = '''
 mise run fmt:check
 mise run lint
-mise run test
+mise run test:all
 '''

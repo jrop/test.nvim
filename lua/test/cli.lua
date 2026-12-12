@@ -150,7 +150,7 @@ local function coverage_paths()
   if vim.fn.isdirectory 'lua' == 0 then return {} end
   local paths = vim.tbl_filter(
     function(path)
-      return path:match '%.lua$' and not path:find('/vendor/', 1, true) and not is_meta(path)
+      return vim.endswith(path, '.lua') and not path:find('/vendor/', 1, true) and not is_meta(path)
     end,
     vim.tbl_map(vim.fs.normalize, files_under 'lua')
   )

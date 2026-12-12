@@ -3,7 +3,7 @@
 -- way a user would. The project's specs run inside that process, so they
 -- cannot disturb the run executing these cases.
 local Test = require 'test'
-local describe, it, after_each = Test.describe, Test.it, Test.after_each
+local describe, it, pending, after_each = Test.describe, Test.it, Test.pending, Test.after_each
 local assert = Test.assert
 
 local INIT = vim.fs.normalize(vim.fn.fnamemodify('lua/test/init.lua', ':p'))
@@ -391,11 +391,18 @@ describe('the command line', function()
     assert.contains(out, 'no spec files matched')
   end)
 
-  it('exits 2 on a glob that does not compile', function()
-    local code, out = cli(two_files(), { 'spec/[' })
-    assert.equal(code, 2)
-    assert.contains(out, 'test: invalid glob "spec/["')
-  end)
+  -- Neovim 0.12 is the first release whose `vim.glob.to_lpeg` rejects a
+  -- malformed glob. An older one compiles `spec/[` to a pattern that matches
+  -- nothing, so the run exits 1 with "no spec files matched".
+  if vim.fn.has 'nvim-0.12' == 1 then
+    it('exits 2 on a glob that does not compile', function()
+      local code, out = cli(two_files(), { 'spec/[' })
+      assert.equal(code, 2)
+      assert.contains(out, 'test: invalid glob "spec/["')
+    end)
+  else
+    pending 'exits 2 on a glob that does not compile'
+  end
 
   it('exits 2 on an unknown option', function()
     local code, out = cli(two_files(), { '--bogus' })
@@ -683,11 +690,13 @@ end)
     }
     local _, out = cli(dir, { '--isolate', 'file' })
     -- `print` writes to stderr and `io.write` to stdout; both reach one file,
-    -- in the order they ran. `print` writes its newline before the next
-    -- message, so the two lines arrive joined.
-    -- The output is the bytes as written: it opens with the newline of the
-    -- previous case's `print`.
-    assert.matches(out, 'boom\n.-output:\n\nfirstsecond\n')
+    -- in the order they ran. The output is the bytes as written, and they
+    -- depend on the Neovim version. Before 0.13, `print` writes its newline
+    -- before the next message, so the output opens with the previous case's
+    -- newline and the two lines arrive joined. From 0.13, `print` ends its own
+    -- line.
+    local printed = vim.fn.has 'nvim-0.13' == 1 and 'first\nsecond\n' or '\nfirstsecond\n'
+    assert.matches(out, 'boom\n.-output:\n' .. printed)
     assert.equal(out:find('quiet', 1, true), nil, out)
   end)
 

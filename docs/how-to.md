@@ -219,7 +219,7 @@ Install Neovim, check out your plugin, and run the same command:
 - uses: rhysd/action-setup-vim@v1
   with:
     neovim: true
-    version: v0.12.5
+    version: v0.13.0
 - run: nvim --clean -l lua/<your-plugin>/vendor/test.lua
 ```
 

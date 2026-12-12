@@ -62,11 +62,12 @@ has one job:
 
 ## Requirements
 
-- Neovim 0.12 or newer, which provides `vim.wait`, `screenstring`, and `vim.uv`.
+- Neovim 0.10 or newer. CI runs the specs on 0.10, 0.11, 0.12, 0.13, and nightly.
 - LuaJIT, as embedded in Neovim.
 
 ## Development
 
 Tasks run through [mise](https://mise.jdx.dev/): `mise run ci` checks
-formatting, type-checks with `emmylua_check`, and runs the specs. See
+formatting, type-checks with `emmylua_check`, and runs the specs on each
+Neovim version in the test grid. See
 [AGENTS.md](AGENTS.md) for the full list.

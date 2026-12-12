@@ -4,7 +4,7 @@ In this tutorial, you will write a tiny plugin and a spec that drives it in a
 real Neovim. By the end, the spec will start an editor, type into it, wait for
 the plugin to react, and check what the screen shows.
 
-You need Neovim 0.12 or newer and
+You need Neovim 0.10 or newer and
 [nvim-bundle](https://github.com/jrop/nvim-bundle#install). Nothing else:
 test.nvim runs the specs itself, under `nvim -l`.
 
