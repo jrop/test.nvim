@@ -10,10 +10,9 @@
 | `assert` | `test.assert` | The assertion namespace. |
 | `describe`, `it`, `pending`, `before_all`, `after_all`, `before_each`, `after_each` | functions | The spec API. |
 
-A bundle built with `nvim-bundle build test`, or vendored with
-`nvim-bundle install`, returns the same table when required, and runs the
-command line when executed with `nvim -l`. A bundle that runs specs must be
-built by nvim-bundle 0.4.1 or newer.
+A bundle built with `nvl build test`, or vendored with
+`nvl install`, returns the same table when required, and runs the
+command line when executed with `nvim -l`. Any nvelope bundle can run specs.
 
 ## Command line
 

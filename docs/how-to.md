@@ -16,14 +16,14 @@ local Nvim, assert = Test.Nvim, Test.assert
 ## Vendor the library
 
 Vendor test.nvim into your plugin as one file with
-[nvim-bundle](https://github.com/jrop/nvim-bundle):
+[nvelope](https://github.com/jrop/nvelope.nvim):
 
 ```sh
-nvim-bundle install --dev jrop/test.nvim test
+nvl install --dev jrop/test.nvim test
 ```
 
 This writes `lua/<your-plugin>/vendor/test.lua` and records the dependency
-under `dev_dependencies` in `nvim-bundle.json`, so a bundle built from your
+under `dev_dependencies` in `nvelope.json`, so a bundle built from your
 plugin leaves the runner out. Require it by that path:
 
 ```lua
@@ -31,13 +31,13 @@ local Test = require '<your-plugin>.vendor.test'
 ```
 
 Without a ref, `install` uses the newest release tag; append `@<tag>` to the
-repository to pin one. Run `nvim-bundle install` with no arguments to rebuild
-the vendored file from `nvim-bundle.json`.
+repository to pin one. Run `nvl install` with no arguments to rebuild
+the vendored file from `nvelope.json`.
 
-Use nvim-bundle 0.4.1 or newer. Your specs require the same file that the
-command line is running, and only 0.4.1 and newer bundles share their modules
-between those two loads. A bundle built by an older version fails its first
-spec file with `loop or previous error loading module`.
+Your specs require the same file that the command line is running, and every
+nvelope bundle shares its modules between those two loads. A bundle built by
+nvim-bundle, nvelope's former name, before 0.4.1 fails its first spec file
+with `loop or previous error loading module`.
 
 ## Run your specs
 

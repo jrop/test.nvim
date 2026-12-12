@@ -260,7 +260,7 @@ the groups itself when it dies on a signal.
 ## Why the library is one module
 
 A consumer reaches every helper through `require 'test'`. The reason is
-vendoring: `nvim-bundle build test` produces one file that returns only the
+vendoring: `nvl build test` produces one file that returns only the
 `test` module, so a path such as `require 'test.nvim'` would not exist in a
 vendored copy. The same file is also the command line, because the one thing a
 consumer vendors should be everything a consumer needs. The files under `lua/test/` are the implementation, and

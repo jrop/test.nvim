@@ -1,11 +1,11 @@
 --- The library's one public surface, and its command line. A bundle built with
---- `nvim-bundle build test` returns this table, so every helper a spec may call
+--- `nvl build test` returns this table, so every helper a spec may call
 --- is exported here; the other files under `lua/test/` are its implementation.
 --- Executed as `nvim -l <this file>`, it runs spec files instead.
 
 --- Whether this file is the script `nvim -l` is executing, rather than a
 --- module being required. It reads the plain `arg`, not `_G.arg`: when a spec
---- requires a bundle that is already running, nvim-bundle runs this file again
+--- requires a bundle that is already running, nvelope runs this file again
 --- with that `arg` empty, so the check says "module" by itself.
 --- @return boolean
 local function is_script()

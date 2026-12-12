@@ -5,7 +5,7 @@ real Neovim. By the end, the spec will start an editor, type into it, wait for
 the plugin to react, and check what the screen shows.
 
 You need Neovim 0.10 or newer and
-[nvim-bundle](https://github.com/jrop/nvim-bundle#install). Nothing else:
+[nvelope](https://github.com/jrop/nvelope.nvim#install). Nothing else:
 test.nvim runs the specs itself, under `nvim -l`.
 
 ## 1. Create the project
@@ -15,10 +15,10 @@ Make a directory for the plugin, and vendor test.nvim into it:
 ```sh
 mkdir -p greet.nvim/lua/greet greet.nvim/spec
 cd greet.nvim
-nvim-bundle install --dev jrop/test.nvim test
+nvl install --dev jrop/test.nvim test
 ```
 
-nvim-bundle writes the whole library as one file,
+nvl writes the whole library as one file,
 `lua/greet/vendor/test.lua`, so your specs load it as `greet.vendor.test`.
 
 Every command from here on runs inside `greet.nvim`.

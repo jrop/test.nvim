@@ -28,15 +28,15 @@ Shared test helpers for Neovim plugin specs:
   executor emits and the report consumes, and for what crosses between the
   parent and a worker: the job file and the worker's lines. `mise run generate`
   writes `dto.types.lua` from it; that file is git-ignored. It is annotations
-  only, so a local `nvim-bundle build test` passes
+  only, so a local `nvl build test` passes
   `--exclude '**/*.types.lua'`; a clone never has the file.
 - **`lua/test/color.lua`** — ANSI styling, on for a terminal or with `--color`.
 - **`lua/test/cli.lua`** — the `nvim -l` command line: argument parsing,
   spec discovery with `vim.glob`, and the exit status.
 - **`lua/test/vendor/args.lua`** and **`lua/test/vendor/guard.lua`** —
-  the argument parser and the schema library, vendored by `nvim-bundle install`
-  and recorded in `nvim-bundle.json`. Do not edit them; rerun
-  `nvim-bundle install` instead. guard's entry excludes
+  the argument parser and the schema library, vendored by `nvl install`
+  and recorded in `nvelope.json`. Do not edit them; rerun
+  `nvl install` instead. guard's entry excludes
   `guard/vendor/test.lua`, because guard's own release would otherwise inline
   an old copy of this library, whose `test.*` classes the type checker would
   report as duplicates of ours.
@@ -52,7 +52,7 @@ Shared test helpers for Neovim plugin specs:
   reference, and every other document that shows the changed call.
 
 Consumers reach every helper through `require 'test'`. The release bundle
-(`nvim-bundle build test`) returns only that module, so the other files are
+(`nvl build test`) returns only that module, so the other files are
 implementation; a new public helper must be exported from `init.lua`, and
 `spec/api_spec.lua` lists the surface.
 
@@ -170,7 +170,7 @@ nvim -u NONE -i NONE -l lua/test/init.lua --isolate case
   modules are recorded from their first line. A spec that requires the
   running file executes this entry again. Every other module is shared between
   the two executions: a checkout's requires hit `package.loaded`, and a bundle
-  built by nvim-bundle 0.4.1 or newer keeps one module cache per file. So
+  built by nvelope keeps one module cache per file. So
   module state lives in plain locals, and the entry alone must tell the two
   executions apart: it reads the plain `arg`, which a bundle empties on the
   second execution, and asks `cli.running()`, which covers a checkout.
