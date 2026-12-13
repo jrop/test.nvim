@@ -34,7 +34,7 @@ function Nvim.start(opts)
 
   --- @type string[]
   local argv = { vim.v.progpath, unpack(coverage.argv()) }
-  vim.list_extend(argv, { '--headless', '--embed', '-n', '-u', 'NORC' })
+  vim.list_extend(argv, { '--headless', '--embed', '-n', '-u', 'NORC', '-i', 'NONE' })
   -- Output that runs past the screen would stop at a "-- More --" prompt that
   -- nothing answers, and the request that printed it would never return.
   vim.list_extend(argv, { '--cmd', 'set nomore' })

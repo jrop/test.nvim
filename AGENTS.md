@@ -5,8 +5,8 @@
 Shared test helpers for Neovim plugin specs:
 
 - **`lua/test/nvim.lua`** — child-Neovim RPC harness. `Nvim.start` spawns
-  `nvim --headless --embed -n -u NORC`; the handle supports `request`, `notify`,
-  `run`, `run_async` (which returns a `test.Pending` with `wait` and
+  `nvim --headless --embed -n -u NORC -i NONE`; the handle supports `request`,
+  `notify`, `run`, `run_async` (which returns a `test.Pending` with `wait` and
   `on_settled`), `input`, `screen`, `drain`, `wait_until`, and `stop`.
   `Nvim.script` runs a plain `nvim -l` script and returns its
   `vim.SystemCompleted`.

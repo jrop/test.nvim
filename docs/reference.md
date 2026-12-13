@@ -194,13 +194,15 @@ on purpose, e.g. with `vim.notify` at `ERROR` level, passes when it clears
 
 Starts a child Neovim and returns its handle, a `test.Nvim`.
 
-The child runs `nvim --headless --embed -n -u NORC` with RPC over stdio, using
+The child runs `nvim --headless --embed -n -u NORC -i NONE` with RPC over stdio, using
 the same `nvim` binary as the host (`vim.v.progpath`). `start` then appends `opts.rtp` to the
 child's runtimepath with `set rtp+=`, and returns once the child has answered.
 Startup has already finished at that point, so the appended directory's
 `plugin/` files are not sourced. The child also starts with `'more'` off,
 because output that runs past its screen would otherwise stop at a
-`-- More --` prompt that nothing answers.
+`-- More --` prompt that nothing answers. It ignores the user's ShaDa file too,
+because a file written by another Neovim version can fail to load, and that
+error would fail the next `run`.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |

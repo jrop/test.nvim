@@ -84,6 +84,18 @@ describe('test.Nvim', function()
     assert.ok(vim.uv.kill(pid, 0) == nil, 'the child outlived stop')
   end)
 
+  it('ignores the ShaDa file in the user state folder', function()
+    local state = vim.fn.tempname()
+    vim.fn.mkdir(state .. '/nvim', 'p')
+    vim.fn.writefile({ 'not shada' }, state .. '/nvim/shada/main.shada', 'p')
+    local child = Nvim.start { env = { XDG_STATE_HOME = state } }
+    local ok, err = pcall(child.run, child, function() return 1 end)
+    child:stop()
+    vim.fn.delete(state, 'rf')
+    assert.equal(err, 1)
+    assert.equal(ok, true)
+  end)
+
   it('adds env to the child environment', function()
     local child = Nvim.start { env = { TEST_NVIM_SPEC = 'set' } }
     local value = child:run(function() return vim.env.TEST_NVIM_SPEC end)
