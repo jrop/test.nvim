@@ -226,3 +226,19 @@ describe('Nvim.script', function()
     assert.equal(proc.stdout, 'given ' .. vim.v.progpath)
   end)
 end)
+
+describe('test.Nvim.start', function()
+  it('rejects an option it does not know', function()
+    local opts = { colums = 40 } --[[@as test.NvimStartOpts]]
+    assert.raises(function() Nvim.start(opts) end, 'Nvim.start opts: .colums: unexpected key')
+  end)
+
+  it('rejects an option of the wrong type', function()
+    local rows = '12' --[[@as any]]
+    local opts = { rows = rows } --[[@as test.NvimStartOpts]]
+    assert.raises(
+      function() Nvim.start(opts) end,
+      'Nvim.start opts: .rows: expected integer, got "12"'
+    )
+  end)
+end)

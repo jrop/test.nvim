@@ -20,26 +20,19 @@ Shared test helpers for Neovim plugin specs:
 - **`lua/test/executor.lua`** — the two ways to run a suite: `in_process`,
   and `spawner` (`--isolate`, `--jobs`), which runs jobs in worker processes,
   times them, and kills their process groups; and the worker, which runs one
-  job with `in_process`.
+  job with `in_process`. It also declares, as LuaCATS classes, the events every
+  executor emits and the report consumes, and what crosses between the parent
+  and a worker: the job file and the worker's lines. Each crossing is checked
+  with `types.check` where it is read.
 - **`lua/test/report.lua`** — the report, which prints a run's events.
 - **`lua/test/coverage.lua`** — `--coverage`: line hooks in the host, every
   child, and every `Nvim.script` process, and the per-file report.
-- **`lua/test/dto.lua`** — guard schemas for a run's events, which every
-  executor emits and the report consumes, and for what crosses between the
-  parent and a worker: the job file and the worker's lines. `mise run generate`
-  writes `dto.types.lua` from it; that file is git-ignored. It is annotations
-  only, so a local `nvl build test` passes
-  `--exclude '**/*.types.lua'`; a clone never has the file.
 - **`lua/test/color.lua`** — ANSI styling, on for a terminal or with `--color`.
 - **`lua/test/cli.lua`** — the `nvim -l` command line: argument parsing,
   spec discovery with `vim.glob`, and the exit status.
-- **`lua/test/vendor/args.lua`** and **`lua/test/vendor/guard.lua`** —
-  the argument parser and the schema library, vendored by `nvl install`
-  and recorded in `nvelope.json`. Do not edit them; rerun
-  `nvl install` instead. guard's entry excludes
-  `guard/vendor/test.lua`, because guard's own release would otherwise inline
-  an old copy of this library, whose `test.*` classes the type checker would
-  report as duplicates of ours.
+- **`lua/test/vendor/args.lua`** — the argument parser, vendored by
+  `nvl install` and recorded in `nvelope.json`. Do not edit it; rerun
+  `nvl install` instead.
 - **`lua/test/init.lua`** — the library's one public surface,
   `{ Nvim, assert, describe, it, pending, before_all, after_all, before_each,
   after_each }`. Executed
@@ -74,9 +67,7 @@ All tasks use `mise`:
 
 - `mise run fmt` — format with stylua
 - `mise run fmt:check` — check formatting
-- `mise run generate` — write `lua/test/dto.types.lua` from the guard schemas
-- `mise run lint` — `generate`, then type-check with `emmylua_check`
-  (warnings are errors)
+- `mise run lint` — type-check with `emmylua_check` (warnings are errors)
 - `mise run test` — run the specs with the library's own runner
 - `mise run test:coverage` — the same, with a line-coverage report
 - `mise run test:version <version>` — run the specs on one Neovim release
@@ -118,7 +109,7 @@ nvim -u NONE -i NONE -l lua/test/init.lua --isolate case
 - **`lua/test/report.lua`** — consumes events and prints them, counting each
   outcome in the same step, and prints the summary.
 - **`lua/test/executor.lua`** — three chapters. **In process:**
-  `in_process(run, emit)` runs each file's chosen cases, emitting `test.dto.Event`s: hooks outer to inner before a
+  `in_process(run, emit)` runs each file's chosen cases, emitting `test.executor.Event`s: hooks outer to inner before a
   case and inner to outer after it. It is the only code that runs cases.
   **The worker** runs one job with `in_process`. **The spawner**,
   `spawner(opts)(run, emit)`, groups each

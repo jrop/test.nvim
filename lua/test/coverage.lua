@@ -7,6 +7,8 @@
 -- writes the table, and only `export_hits` reads it.
 --- @diagnostic disable: global-in-non-module
 
+local types = require 'test.vendor.nvl.types'
+
 --- Line coverage without dependencies. A line hook records every line that
 --- runs, in the host and in every child editor, and `jit.util` lists the lines
 --- that hold code, which is the denominator of each file's percentage.
@@ -174,7 +176,7 @@ function M.stop()
     -- which does not decode. Losing that one process's hits is better than
     -- failing the whole report.
     local ok, export = pcall(vim.json.decode, table.concat(vim.fn.readfile(path), '\n'))
-    if ok and type(export) == 'table' then run[#run + 1] = export end
+    if ok then run[#run + 1] = types.check(export, 'test.coverage.Export', path) end
   end
   vim.fn.delete(dir, 'rf')
   return run

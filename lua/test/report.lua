@@ -53,8 +53,8 @@ end
 
 --- Print one event. A case starting prints nothing; only its outcome does.
 -- The union is spelled out because emmylua narrows a parameter on `kind` only
--- when its type is written inline, not through the `test.dto.Event` alias.
---- @param event test.dto.FileEvent|test.dto.LoadErrorEvent|test.dto.StartEvent|test.dto.PassEvent|test.dto.FailEvent|test.dto.PendingEvent
+-- when its type is written inline, not through the `test.executor.Event` alias.
+--- @param event test.executor.FileEvent|test.executor.LoadErrorEvent|test.executor.StartEvent|test.executor.PassEvent|test.executor.FailEvent|test.executor.PendingEvent
 function Report:event(event)
   if event.kind == 'file' then
     io.stdout:write(self.paint('bold', event.path), '\n')

@@ -63,12 +63,8 @@ function M.describe(name, fn)
   local scope = new_scope(name, parent)
   table.insert(parent.children, scope)
   collecting = scope
-  -- The parent is restored even when `fn` raises, so the rest of the file is
-  -- not collected into a scope that never closed. The error still propagates
-  -- and fails the file.
-  local ok, err = pcall(fn)
+  fn()
   collecting = parent
-  if not ok then error(err, 0) end
 end
 
 --- Declare a case. It runs after the whole file has been collected.
@@ -131,15 +127,57 @@ function M.full_name(node)
   return table.concat(names, ' ')
 end
 
+--- @param source string  a chunk's `debug.getinfo` source, `@` and a path
+--- @return string
+local function path_of(source)
+  local path = source:sub(2)
+  if path:sub(1, 1) ~= '/' then path = vim.uv.cwd() .. '/' .. path end
+  return vim.fs.normalize(path)
+end
+
+local LIBRARY_DIR = vim.fs.dirname(path_of(assert(debug.getinfo(1, 'S')).source)) .. '/'
+
+--- @param info debuglib.DebugInfo
+--- @return boolean
+local function in_spec(info)
+  if info.what == 'C' then return false end
+  if info.source:sub(1, 1) ~= '@' then return true end
+  return not vim.startswith(path_of(info.source), LIBRARY_DIR)
+end
+
+--- @param info debuglib.DebugInfo
+--- @return string
+local function traceback_line(info)
+  local where = info.currentline > 0 and ('%s:%d:'):format(info.short_src, info.currentline)
+    or info.short_src .. ':'
+  if info.namewhat ~= '' then return ("\t%s in function '%s'"):format(where, info.name) end
+  if info.what == 'main' then return ('\t%s in main chunk'):format(where) end
+  if info.what == 'C' then return ('\t%s ?'):format(where) end
+  return ('\t%s in function <%s:%d>'):format(where, info.short_src, info.linedefined)
+end
+
+--- @return string
+local function spec_traceback()
+  local lines = { 'stack traceback:' }
+  local level = 3
+  local info = debug.getinfo(level, 'Slnf')
+  while info and info.func ~= xpcall do
+    if in_spec(info) then table.insert(lines, traceback_line(info)) end
+    level = level + 1
+    info = debug.getinfo(level, 'Slnf')
+  end
+  return table.concat(lines, '\n')
+end
+
 --- Call spec code `fn`, and return whether it succeeded and, when it did not,
---- the error and its full traceback. An error that is not a string is
---- inspected, because `debug.traceback` returns a non-string message as is.
+--- the error and its traceback through spec code. An error that is not a
+--- string is inspected.
 --- @param fn function
 --- @return boolean ok, string? err
 function M.protect(fn)
   return xpcall(
     fn,
-    function(e) return debug.traceback(type(e) == 'string' and e or vim.inspect(e), 2) end
+    function(e) return (type(e) == 'string' and e or vim.inspect(e)) .. '\n' .. spec_traceback() end
   )
 end
 

@@ -309,6 +309,62 @@ describe('broken', function() error 'collect broke' end)
     assert.contains(out, 'collect broke')
   end)
 
+  it("prints a describe body's traceback through the body's frames", function()
+    local dir = project {
+      ['spec/collect_spec.lua'] = HEADER .. [[
+local function helper()
+  error 'collect broke'
+end
+describe('broken', function()
+  helper()
+end)
+]],
+    }
+    local _, out = cli(dir)
+    assert.contains(
+      out,
+      'stack traceback:\n'
+        .. "\tspec/collect_spec.lua:7: in function 'helper'\n"
+        .. "\tspec/collect_spec.lua:10: in function 'fn'\n"
+        .. '\tspec/collect_spec.lua:9: in main chunk\n\n'
+    )
+  end)
+
+  it("prints a failed assertion's traceback from the spec's frames only", function()
+    local dir = project {
+      ['spec/trace_spec.lua'] = HEADER .. [[
+local function helper(x)
+  assert.equal(x, 2)
+end
+it('asserts', function()
+  helper(1)
+end)
+]],
+    }
+    local want = 'stack traceback:\n'
+      .. "\tspec/trace_spec.lua:7: in function 'helper'\n"
+      .. '\tspec/trace_spec.lua:10: in function <spec/trace_spec.lua:9>\n\n'
+    assert.contains(select(2, cli(dir)), want)
+    assert.contains(select(2, cli(dir, { '--isolate', 'case' })), want)
+  end)
+
+  it("prints a runtime error's traceback from the frame that raised it", function()
+    local dir = project {
+      ['spec/trace_spec.lua'] = HEADER .. [[
+local function index(t)
+  return t.x
+end
+it('indexes', function() return index(nil) end)
+]],
+    }
+    local _, out = cli(dir)
+    assert.contains(
+      out,
+      "attempt to index local 't' (a nil value)\nstack traceback:\n"
+        .. '\tspec/trace_spec.lua:7: in function <spec/trace_spec.lua:6>\n\n'
+    )
+  end)
+
   it("shares a module between a file's top level and its cases", function()
     local spec = HEADER
       .. [[

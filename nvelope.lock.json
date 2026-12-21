@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "args": {
-      "built_with": "0.6.1",
+      "built_with": "0.6.7",
       "commit": "32d813a720b423e21f23fcf296aa0abbbacab927",
       "entry": "args",
       "files": {
@@ -11,31 +11,6 @@
       "kind": "tag",
       "ref": "v0.1.2",
       "source": "https://github.com/jrop/args.nvim",
-      "storage": "fs"
-    },
-    "guard": {
-      "built_with": "0.6.1",
-      "commit": "cba45337fb1cf0e33c704f93be0d98d996a198bb",
-      "dependencies": {
-        "args": {
-          "commit": "32d813a720b423e21f23fcf296aa0abbbacab927",
-          "ref": "v0.1.2",
-          "source": "https://github.com/jrop/args.nvim",
-          "storage": "fs"
-        }
-      },
-      "entry": "guard",
-      "exclude": [
-        "guard/vendor/test.lua"
-      ],
-      "files": {
-        "lua/test/vendor/github+com/jrop/args+nvim@32d813a720b4/args.lua": "ba92529c5c1407c624f9927c00a284fb32a3a9908f93e2f215c822639ab8d5d9",
-        "lua/test/vendor/github+com/jrop/guard+nvim@cba45337fb1c/guard.lua": "c0740bd79a01d8596948740d80eb3822970decf17f780971c2e47a19818e2c0a",
-        "lua/test/vendor/guard.lua": "44048bb73797f414322981a31bf743b103c13261dbd1bfac3f38121e65347ec5"
-      },
-      "kind": "tag",
-      "ref": "v0.2.4",
-      "source": "https://github.com/jrop/guard.nvim",
       "storage": "fs"
     }
   },

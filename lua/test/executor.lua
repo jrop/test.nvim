@@ -19,18 +19,76 @@
 --- started without finishing fails with the reason, and every case it never
 --- reported fails with "did not run".
 local coverage = require 'test.coverage'
-local dto = require 'test.dto'
-local guard = require 'test.vendor.guard'
 local suite = require 'test.suite'
+local types = require 'test.vendor.nvl.types'
 
 local M = {}
+
+--------------------------------------------------------------------------------
+-- Events
+--------------------------------------------------------------------------------
+
+--- A spec file's events start; every event after it, up to the next, is that
+--- file's.
+--- @class (exact) test.executor.FileEvent
+--- @field kind 'file'
+--- @field path string
+
+--- The file failed to load or to collect, so none of its cases ran.
+--- @class (exact) test.executor.LoadErrorEvent
+--- @field kind 'load_error'
+--- @field path string
+--- @field message string
+
+--- A case is about to run, with its `before_each` hooks.
+--- @class (exact) test.executor.StartEvent
+--- @field kind 'start'
+--- @field id integer
+--- @field name string
+
+--- @class (exact) test.executor.PassEvent
+--- @field kind 'pass'
+--- @field id integer
+--- @field name string
+--- @field ms number
+
+--- A case failed, or something that is not a case did, such as an
+--- `after_all`, which has no `id`. `ms` is nil for a case that never ran.
+--- `output` is what the case printed, when it ran in a worker.
+--- @class (exact) test.executor.FailEvent
+--- @field kind 'fail'
+--- @field id? integer
+--- @field name string
+--- @field message string
+--- @field ms? number
+--- @field output? string
+
+--- @class (exact) test.executor.PendingEvent
+--- @field kind 'pending'
+--- @field id integer
+--- @field name string
+
+--- @alias test.executor.Event test.executor.FileEvent|test.executor.LoadErrorEvent|test.executor.StartEvent|test.executor.PassEvent|test.executor.FailEvent|test.executor.PendingEvent
+
+--- One worker's assignment: which cases of which file to run, by id. The
+--- worker writes its lines beside the job file.
+--- @class (exact) test.executor.Assignment
+--- @field path string
+--- @field ids integer[]
+
+--- One line a worker writes: an event, and the worker's output-file position
+--- when it happened, so the bytes between two lines' offsets are what was
+--- printed between them.
+--- @class (exact) test.executor.WorkerLine
+--- @field offset integer
+--- @field event test.executor.Event
 
 --------------------------------------------------------------------------------
 -- In process
 --------------------------------------------------------------------------------
 
 --- Where a run's events go: the report, or a worker's line writer.
---- @alias test.executor.Emit fun(event: test.dto.Event)
+--- @alias test.executor.Emit fun(event: test.executor.Event)
 
 --- The scopes from the file's root down to the case's own scope.
 --- @param case test.suite.Case
@@ -211,7 +269,8 @@ end
 --- @param dir string
 --- @return integer
 function M.work(dir)
-  local job = guard.from_json(dto.Job):parse(assert(read_file(dir .. '/job.json'))) --[[@as test.dto.Job]]
+  local job =
+    types.check_json(read_file(dir .. '/job.json'), 'test.executor.Assignment', 'job.json')
   local collected = suite.Suite.collect { job.path }
   local file = assert(collected.files[1])
   if not file.root then error(file.load_error, 0) end
@@ -243,7 +302,7 @@ end
 --- @field file test.SuiteFile
 --- @field ids integer[]
 --- @field dir string  where the worker's `job.json`, `lines`, and `output` go
---- @field events? test.dto.Event[]  set once the job has finished
+--- @field events? test.executor.Event[]  set once the job has finished
 --- @field pid? integer
 --- @field timer? uv.uv_timer_t
 --- @field exit? { code: integer, signal: integer }
@@ -356,23 +415,23 @@ local function nonempty(text) return text ~= '' and text or nil end
 --- when the worker died early, a failure for the case it was running and for
 --- every case it never reported.
 --- @param job test.executor.Job
---- @return test.dto.Event[]
+--- @return test.executor.Event[]
 local function events_of(job)
   local output = read_file(job.dir .. '/output') or ''
   -- Only complete lines count: a killed worker can leave its last one short.
   -- Only this library writes them, so one that does not parse is a bug.
-  local lines = {} --- @type test.dto.WorkerLine[]
+  local lines = {} --- @type test.executor.WorkerLine[]
   for text in (read_file(job.dir .. '/lines') or ''):gmatch '([^\n]*)\n' do
-    lines[#lines + 1] = guard.from_json(dto.WorkerLine):parse(text)
+    lines[#lines + 1] = types.check_json(text, 'test.executor.WorkerLine', 'worker line')
   end
 
-  local events, reported = {}, {} --- @type test.dto.Event[], table<integer, true>
+  local events, reported = {}, {} --- @type test.executor.Event[], table<integer, true>
   for i, line in ipairs(lines) do
     local event, previous = line.event, lines[i - 1]
-    -- emmylua does not narrow on `kind` through the `test.dto.Event` alias.
+    -- emmylua does not narrow on `kind` through the `test.executor.Event` alias.
     if event.kind == 'fail' then
       local from = previous and previous.offset or 0
-      (event --[[@as test.dto.FailEvent]]).output = nonempty(output:sub(from + 1, line.offset))
+      (event --[[@as test.executor.FailEvent]]).output = nonempty(output:sub(from + 1, line.offset))
     end
     if event.kind ~= 'start' and event.id then reported[event.id] = true end
     events[#events + 1] = event
@@ -392,7 +451,7 @@ local function events_of(job)
   -- in a case wrote that start last. Without one, e.g. in a `before_all`,
   -- the file takes the failure.
   local last = lines[#lines]
-  local running = last and last.event.kind == 'start' and last.event --[[@as test.dto.StartEvent]]
+  local running = last and last.event.kind == 'start' and last.event --[[@as test.executor.StartEvent]]
     or nil
   events[#events + 1] = {
     kind = 'fail',

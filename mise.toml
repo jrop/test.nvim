@@ -11,7 +11,7 @@ emmylua_ls = "github:EmmyLuaLs/emmylua-analyzer-rust"
 [tools]
 neovim = "0.13.0"
 stylua = "2.5.2"
-"github:jrop/nvelope.nvim" = "0.6.6"
+"github:jrop/nvelope.nvim" = "0.6.10"
 
 [tools.emmylua_check]
 version = "0.25.1"
@@ -45,18 +45,7 @@ VIMRUNTIME = { value = "{{ exec(command='nvim --clean --headless +\"lua io.stdou
 fmt = "stylua ."
 "fmt:check" = "stylua --check ."
 
-# The schemas are the source of truth for the DTO types, so the generated file
-# is a build artifact and git-ignored. mise skips the task while the output is
-# newer than every source, because guard's output is not byte-stable across
-# runs and cannot be compared by content.
-[tasks.generate]
-description = "Generate LuaCATS types from the guard schemas"
-sources = ["lua/test/dto.lua", "lua/test/vendor/guard.lua"]
-outputs = ["lua/test/dto.types.lua"]
-run = "nvim --clean -l lua/test/vendor/guard.lua --module test.vendor.guard lua/test/dto.lua"
-
 [tasks.lint]
-depends = ["generate"]
 run = "emmylua_check --warnings-as-errors ."
 
 # The library runs its own specs: `nvim -l lua/test/init.lua` is the same

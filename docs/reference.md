@@ -65,7 +65,10 @@ For each file, the runner prints the file's path, then one line per case:
 A case that took longer than 75 ms, counting its `before_each` and `after_each`
 hooks, has its time after its name, such as `✓ loads the index (120ms)`.
 After all files, it prints each failure's full name and error, followed by the
-error's full traceback. In an isolated run, a
+error's traceback. The traceback shows only the frames of spec code, from the
+frame nearest the error to the case, hook, or file that the runner called. It
+does not show the frames of test.nvim, such as its assertions, `describe`, or
+its runner. In an isolated run, a
 failure is also followed by `output:` and what was printed while it ran, when
 anything was. The last line is
 `<n> passed, <n> failed, <n> pending in <seconds>s`.

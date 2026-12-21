@@ -1,6 +1,7 @@
 ---@diagnostic disable: global-in-non-module
 
 local coverage = require 'test.coverage'
+local types = require 'test.vendor.nvl.types'
 
 --- Nvim remote-control helper.
 --- Spawns a child `nvim --headless --embed` with RPC on stdio,
@@ -20,7 +21,7 @@ local coverage = require 'test.coverage'
 local Nvim = {}
 Nvim.__index = Nvim
 
---- @class test.NvimStartOpts
+--- @class (exact) test.NvimStartOpts
 --- @field columns? integer
 --- @field rows? integer
 --- @field rtp? string  appended to the child's runtimepath (default: the cwd)
@@ -29,8 +30,7 @@ Nvim.__index = Nvim
 --- @param opts? test.NvimStartOpts
 --- @return test.Nvim
 function Nvim.start(opts)
-  opts = opts or {}
-  --- @cast opts test.NvimStartOpts
+  opts = types.check(opts or {}, 'test.NvimStartOpts', 'Nvim.start opts')
 
   --- @type string[]
   local argv = { vim.v.progpath, unpack(coverage.argv()) }
