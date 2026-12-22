@@ -14,6 +14,8 @@ Shared test helpers for Neovim plugin specs:
   `ok`, `is_nil`, `equal`, `not_equal`, `deep_equal`, `not_deep_equal`,
   `contains`, `matches`, and `raises`. Every failure prints the shortest line
   diff of two values, built from a Levenshtein table without replacement.
+- **`lua/test/drain.lua`** — `drain`, which runs the work already queued with
+  `vim.schedule` in the host. The executor calls it after each case.
 - **`lua/test/suite.lua`** — the spec API (`describe`, `it`, `pending`,
   `before_all`, `after_all`, `before_each`, `after_each`) and the `Suite` it
   collects into.
@@ -63,21 +65,22 @@ primitives those helpers are built from.
 
 ## Commands
 
-All tasks use `mise`:
+The scripts are in `nvelope.json`, and [mise](https://mise.jdx.dev) installs the
+tools they use, `nvl` included:
 
-- `mise run fmt` — format with stylua
-- `mise run fmt:check` — check formatting
-- `mise run lint` — type-check with `emmylua_check` (warnings are errors)
-- `mise run test` — run the specs with the library's own runner
-- `mise run test:coverage` — the same, with a line-coverage report
-- `mise run test:version <version>` — run the specs on one Neovim release
+- `nvl run fmt` — format with `nvl fmt`
+- `nvl run fmt:check` — check formatting
+- `nvl run lint` — type-check with `emmylua_check` (warnings are errors)
+- `nvl run test` — run the specs with the library's own runner
+- `nvl run test:coverage` — the same, with a line-coverage report
+- `nvl run --neovim <version> test` — run the specs on one Neovim release
   (e.g. `0.11.7`) or `nightly`, installing it first
-- `mise run test:all` — `test:version` for each Neovim in the grid: 0.10.4,
+- `nvl run test:all` — `test` on each Neovim in the grid: 0.10.4,
   0.11.7, 0.12.7, 0.13.0, and nightly
-- `mise run ci` — `fmt:check` → `lint` → `test:all`
+- `nvl run ci` — `fmt:check` → `lint` → `test:all`
 
-`mise.toml`'s `[env]` sets `VIMRUNTIME`, which `.emmyrc.json` loads as a type
-library; an editor sets it for its language server, but a shell does not.
+`nvl run` sets `VIMRUNTIME`, which `.emmyrc.json` loads as a type library. A
+shell does not set it, so run the type check through `nvl run lint`.
 
 Run one spec file, or part of one, directly:
 
@@ -179,6 +182,7 @@ nvim -u NONE -i NONE -l lua/test/init.lua --isolate case
 - **`spec/assert_spec.lua`** — each assertion's pass and fail cases, failure
   output (including the diff's insertion, deletion, replacement, and
   shortest-diff choice), and the error level that names the spec's line.
+- **`spec/drain_spec.lua`** — the host-side `drain`: its order, and no time limit.
 - **`spec/nvim_spec.lua`** — child start/stop and `env`, sync runs, async jobs
   (`wait`, concurrency, errors, timeout, `on_settled`), input, screen, drain,
   `wait_until` success and timeout, and `Nvim.script`'s output and exit code.
@@ -203,7 +207,7 @@ Two rules follow from the RPC boundary:
 ## Conventions
 
 - LuaJIT; do **not** use goto.
-- Stylua: single quotes, no call parentheses for simple statements, 2-space
+- `nvl fmt`: single quotes, no call parentheses for simple statements, 2-space
   indent, 100-column width, sorted requires.
 - `run` is synchronous and returns the function's result. `run_async` passes the
   function a `done` callback and returns a `test.Pending`; `wait` blocks for the

@@ -98,8 +98,7 @@ end)
 
   it('fails a case when an autocmd callback it triggered raised', function()
     local dir = project {
-      ['spec/autocmd_spec.lua'] = HEADER
-        .. [[
+      ['spec/autocmd_spec.lua'] = HEADER .. [[
 vim.api.nvim_create_autocmd('User', {
   pattern = 'Boom',
   callback = function() error 'callback broke' end,
@@ -366,8 +365,7 @@ it('indexes', function() return index(nil) end)
   end)
 
   it("shares a module between a file's top level and its cases", function()
-    local spec = HEADER
-      .. [[
+    local spec = HEADER .. [[
 local counter = require 'counter'
 it('sees the same instance', function() assert.equal(require 'counter', counter) end)
 ]]

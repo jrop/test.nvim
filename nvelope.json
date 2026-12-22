@@ -6,5 +6,14 @@
       "repo": "jrop/args.nvim"
     }
   },
-  "name": "test"
+  "name": "test",
+  "scripts": {
+    "ci": "nvl run fmt:check && nvl run lint && nvl run test:all",
+    "fmt": "nvl fmt",
+    "fmt:check": "nvl fmt --check",
+    "lint": "emmylua_check --warnings-as-errors .",
+    "test": "nvl build && nvim -u NONE -i NONE -l lua/test/init.lua --isolate=case",
+    "test:all": "nvl run --neovim 0.10.4,0.11.7,0.12.7,0.13.0,nightly test",
+    "test:coverage": "nvl run test -- --coverage"
+  }
 }

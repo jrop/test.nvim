@@ -191,6 +191,14 @@ an error on purpose and catches it still passes. A case that reports an error
 on purpose, e.g. with `vim.notify` at `ERROR` level, passes when it clears
 `vim.v.errmsg` afterward.
 
+### `drain()`
+
+Runs the work already queued with `vim.schedule` in the process that runs the
+specs, in order, and returns after it. Work that those callbacks queue stays
+queued for the next `drain`. It does not wait for timers such as
+`vim.defer_fn`. It has no timeout. For a child, use
+[`nv:drain`](#nvdraintimeout_ms).
+
 ## Class `test.Nvim`
 
 ### `Nvim.start(opts?)`

@@ -263,6 +263,18 @@ nv:drain()
 `drain` returns once the work queued so far has run. It does not wait for
 timers such as `vim.defer_fn`; use `wait_until` for those.
 
+A spec that runs the plugin in its own process, with no child, calls
+`Test.drain` in the same way:
+
+```lua
+require('my_plugin').refresh() -- queues the draw with vim.schedule
+Test.drain()
+```
+
+Prefer this to `vim.wait` with a time limit. A slow machine, or a `--coverage`
+run, can take longer than the limit, and then the spec fails although the plugin
+works.
+
 ## Wait for a plugin's own condition
 
 Poll a child-side predicate with `wait_until`, and say what should have

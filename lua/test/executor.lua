@@ -19,8 +19,9 @@
 --- started without finishing fails with the reason, and every case it never
 --- reported fails with "did not run".
 local coverage = require 'test.coverage'
+local drain = require 'test.drain'
 local suite = require 'test.suite'
-local types = require 'test.vendor.nvl.types'
+local types = require 'test.types'
 
 local M = {}
 
@@ -142,12 +143,9 @@ local function run_case(case, emit)
       attempt(hook)
     end
   end
-  -- A callback the case scheduled has not run yet. Scheduled callbacks run in
-  -- order, so once a marker scheduled now has run, every one before it has too,
-  -- and an error it raised counts against this case rather than the next.
-  local drained = false
-  vim.schedule(function() drained = true end)
-  vim.wait(1000, function() return drained end)
+  -- An error in a callback that the case scheduled counts against this case
+  -- rather than the next.
+  drain()
   if vim.v.errmsg ~= '' then
     errors[#errors + 1] = 'Neovim reported an error the case did not raise:\n' .. vim.v.errmsg
   end
@@ -318,12 +316,12 @@ local function jobs_of(run, per_case)
   local jobs = {}
   for _, file in ipairs(run.files) do
     local groups = per_case
-        and #file.ids > 0
-        and vim.tbl_map(function(id) return { id } end, file.ids)
+      and #file.ids > 0
+      and vim.tbl_map(function(id) return { id } end, file.ids)
       or { file.ids }
     for _, ids in ipairs(groups) do
       local events = not file.root
-          and { { kind = 'load_error', path = file.path, message = assert(file.load_error) } }
+        and { { kind = 'load_error', path = file.path, message = assert(file.load_error) } }
         or #ids == 0 and {}
         or nil
       jobs[#jobs + 1] = { file = file, ids = ids, dir = vim.fn.tempname(), events = events }
@@ -451,7 +449,9 @@ local function events_of(job)
   -- in a case wrote that start last. Without one, e.g. in a `before_all`,
   -- the file takes the failure.
   local last = lines[#lines]
-  local running = last and last.event.kind == 'start' and last.event --[[@as test.executor.StartEvent]]
+  local running = last
+    and last.event.kind == 'start'
+    and last.event --[[@as test.executor.StartEvent]]
     or nil
   events[#events + 1] = {
     kind = 'fail',

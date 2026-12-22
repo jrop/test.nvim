@@ -1,7 +1,7 @@
 ---@diagnostic disable: global-in-non-module
 
 local coverage = require 'test.coverage'
-local types = require 'test.vendor.nvl.types'
+local types = require 'test.types'
 
 --- Nvim remote-control helper.
 --- Spawns a child `nvim --headless --embed` with RPC on stdio,
@@ -105,7 +105,11 @@ return { result = result, errmsg = errmsg }
 --- @param ... any  arguments forwarded to `f`
 --- @return any
 function Nvim:run(f, ...)
-  local reply = self:request('nvim_exec_lua', RUN, { string.dump(f), ... }) --[[@as { result: any, errmsg: string }]]
+  local reply = self:request(
+    'nvim_exec_lua',
+    RUN,
+    { string.dump(f), ... }
+  ) --[[@as { result: any, errmsg: string }]]
   if reply.errmsg ~= '' then error('the child reported an error: ' .. reply.errmsg, 2) end
   return reply.result
 end

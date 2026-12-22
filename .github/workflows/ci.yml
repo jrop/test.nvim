@@ -27,5 +27,10 @@ jobs:
         with:
           cache: true
 
+      # git ignores the virtual modules, so CI restores them, and fails if a
+      # tracked file no longer matches the lock.
+      - name: Restore dev dependencies
+        run: nvl install --frozen
+
       - name: Run CI
-        run: mise run ci
+        run: nvl run ci

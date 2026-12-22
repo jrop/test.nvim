@@ -10,8 +10,7 @@ emmylua_ls = "github:EmmyLuaLs/emmylua-analyzer-rust"
 
 [tools]
 neovim = "0.13.0"
-stylua = "2.5.2"
-"github:jrop/nvelope.nvim" = "0.6.10"
+"github:jrop/nvelope.nvim" = "0.7.1"
 
 [tools.emmylua_check]
 version = "0.25.1"
@@ -26,63 +25,3 @@ bin = "emmylua_ls"
 platforms.linux-x64 = { asset_pattern = "emmylua_ls-linux-x64.tar.gz" }
 platforms.macos-arm64 = { asset_pattern = "emmylua_ls-darwin-arm64.tar.gz" }
 platforms.macos-x64 = { asset_pattern = "emmylua_ls-darwin-x64.tar.gz" }
-
-################################################################################
-# Env
-################################################################################
-
-[env]
-# .emmyrc.json loads Neovim's runtime as a type library through $VIMRUNTIME. An
-# editor sets it for its language server, but a shell running `emmylua_check`
-# does not.
-VIMRUNTIME = { value = "{{ exec(command='nvim --clean --headless +\"lua io.stdout:write(vim.env.VIMRUNTIME)\" +qa') }}", tools = true }
-
-################################################################################
-# Tasks
-################################################################################
-
-[tasks]
-fmt = "stylua ."
-"fmt:check" = "stylua --check ."
-
-[tasks.lint]
-run = "emmylua_check --warnings-as-errors ."
-
-# The library runs its own specs: `nvim -l lua/test/init.lua` is the same
-# command line a vendored copy offers its consumers.
-[tasks.test]
-run = "nvim -u NONE -i NONE -l lua/test/init.lua --isolate=case"
-
-[tasks."test:coverage"]
-run = "nvim -u NONE -i NONE -l lua/test/init.lua --coverage --isolate=case"
-
-[tasks."test:version"]
-usage = 'arg "<version>"'
-run = '''
-tool="aqua:neovim/neovim@$usage_version"
-[ "$usage_version" = nightly ] && tool='vfox:jdx/vfox-neovim@nightly'
-# With auto-install off, `mise exec` on a missing version warns and runs the
-# default `nvim` from PATH, so the suite would pass under the wrong version.
-# Installing first makes a missing version an error instead.
-mise install "$tool"
-# The nightly tag moves, so refresh it when its checksum changed.
-[ "$usage_version" = nightly ] && { mise upgrade "$tool" >/dev/null 2>&1 || true; }
-# The [env] VIMRUNTIME belongs to the default Neovim, and another version
-# cannot load that runtime's modules, so each version must find its own.
-unset VIMRUNTIME
-mise exec "$tool" -- nvim -u NONE -i NONE -l lua/test/init.lua --isolate=case
-'''
-
-[tasks."test:all"]
-run = '''
-for v in 0.10.4 0.11.7 0.12.7 0.13.0 nightly; do
-  mise run test:version "$v"
-done
-'''
-
-[tasks.ci]
-run = '''
-mise run fmt:check
-mise run lint
-mise run test:all
-'''

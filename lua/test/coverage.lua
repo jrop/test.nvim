@@ -7,7 +7,7 @@
 -- writes the table, and only `export_hits` reads it.
 --- @diagnostic disable: global-in-non-module
 
-local types = require 'test.vendor.nvl.types'
+local types = require 'test.types'
 
 --- Line coverage without dependencies. A line hook records every line that
 --- runs, in the host and in every child editor, and `jit.util` lists the lines
@@ -345,12 +345,8 @@ function M.report(run, paths, paint)
     if not row.loaded then
       share, style = '      -', 'red'
     end
-    local line = ('  %-' .. width .. 's %s  %d/%d'):format(
-      row.name,
-      paint(style, share),
-      row.hit,
-      row.count
-    )
+    local line =
+      ('  %-' .. width .. 's %s  %d/%d'):format(row.name, paint(style, share), row.hit, row.count)
     if row.note ~= '' then line = line .. paint('dim', '  ' .. row.note) end
     io.stdout:write(line, '\n')
   end

@@ -120,7 +120,7 @@ local function find_specs(includes, excludes)
     else
       -- A directory means the spec files under it.
       local glob = vim.fn.isdirectory(include) == 1
-          and vim.fs.joinpath(vim.fs.normalize(include), '**/*_spec.lua')
+        and vim.fs.joinpath(vim.fs.normalize(include), '**/*_spec.lua')
         or include
       local pattern = compile(glob)
       for _, path in ipairs(files_under(glob_root(glob))) do
@@ -229,7 +229,7 @@ function M.main(argv)
 
   -- Escape codes help a person at a terminal and clutter a pipe or a log, so
   -- they are on only for a terminal, unless --color asks for them anyway.
-  local paint = require 'test.color'(parsed['--color'] or vim.uv.guess_handle(1) == 'tty')
+  local paint = require('test.color')(parsed['--color'] or vim.uv.guess_handle(1) == 'tty')
 
   if parsed['--coverage'] then coverage.start() end
   local suite = require 'test.suite'

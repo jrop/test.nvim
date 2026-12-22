@@ -43,7 +43,7 @@ for pinning a release.
 The vendored library is one file. Required, it returns the
 child harness (`Nvim`), the assertions (`assert`), and the spec API
 (`describe`, `it`, `pending`, `before_all`, `after_all`, `before_each`,
-`after_each`). Run with `nvim -l`,
+`after_each`, `drain`). Run with `nvim -l`,
 it finds and runs your specs, so a plugin's tests need nothing but Neovim.
 With `--isolate file` or `--isolate case`, it runs them in parallel processes,
 so a case that crashes or hangs fails alone instead of killing the run.
@@ -67,7 +67,8 @@ has one job:
 
 ## Development
 
-Tasks run through [mise](https://mise.jdx.dev/): `mise run ci` checks
+The scripts are in `nvelope.json`, and [mise](https://mise.jdx.dev/) installs their
+tools: `nvl run ci` checks
 formatting, type-checks with `emmylua_check`, and runs the specs on each
 Neovim version in the test grid. See
 [AGENTS.md](AGENTS.md) for the full list.

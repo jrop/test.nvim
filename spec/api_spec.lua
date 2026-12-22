@@ -18,22 +18,20 @@ end
 describe('public API', function()
   -- A bundle returns only the `test` module, so these lists are everything a
   -- vendored consumer can reach.
-  it(
-    'exports the harness, the assertions, and the spec API from one module',
-    function()
-      assert.deep_equal(api_names(Test), {
-        'Nvim',
-        'after_all',
-        'after_each',
-        'assert',
-        'before_all',
-        'before_each',
-        'describe',
-        'it',
-        'pending',
-      })
-    end
-  )
+  it('exports the harness, the assertions, and the spec API from one module', function()
+    assert.deep_equal(api_names(Test), {
+      'Nvim',
+      'after_all',
+      'after_each',
+      'assert',
+      'before_all',
+      'before_each',
+      'describe',
+      'drain',
+      'it',
+      'pending',
+    })
+  end)
 
   it('exports the assertions, and the namespace is callable', function()
     local names = api_names(assert)

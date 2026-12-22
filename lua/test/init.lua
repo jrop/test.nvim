@@ -38,6 +38,7 @@ local suite = require 'test.suite'
 return {
   Nvim = require 'test.nvim',
   assert = require 'test.assert',
+  drain = require 'test.drain',
   describe = suite.describe,
   it = suite.it,
   pending = suite.pending,
