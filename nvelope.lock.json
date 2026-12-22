@@ -1,15 +1,15 @@
 {
   "dependencies": {
     "args": {
-      "built_with": "0.6.7",
-      "commit": "32d813a720b423e21f23fcf296aa0abbbacab927",
+      "built_with": "0.7.1",
+      "commit": "6a21611b69383abbb8a1be575cb8dff0fde4f8f0",
       "entry": "args",
       "files": {
-        "lua/test/vendor/args.lua": "82a3a8a5bd68ab0adc745ca0bb306482747056c44421dd7756f5faed3eb81d7d",
-        "lua/test/vendor/github+com/jrop/args+nvim@32d813a720b4/args.lua": "ba92529c5c1407c624f9927c00a284fb32a3a9908f93e2f215c822639ab8d5d9"
+        "lua/test/vendor/args.lua": "f035ae37d32ee87e85345d08c3d6c88074b0becc89b05e715d7c38a02bd10d0b",
+        "lua/test/vendor/github+com/jrop/args+nvim@6a21611b6938/args.lua": "9884cb7543195a412c7037a352a1fed35769018dec42d585a2868726f9451b7f"
       },
       "kind": "tag",
-      "ref": "v0.1.2",
+      "ref": "v0.1.3",
       "source": "https://github.com/jrop/args.nvim",
       "storage": "fs"
     }

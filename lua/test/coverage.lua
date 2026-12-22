@@ -39,11 +39,12 @@ local prior_hook = {}
 --- Install the line hook in the running editor. The same function runs in the
 --- host and, through `--cmd`, in each other process, so it has no upvalues.
 local function record_lines()
-  _G.__test_coverage_hits = _G.__test_coverage_hits or {}
-  local hits = _G.__test_coverage_hits
-  -- The type stubs declare only the form that takes a thread first.
-  --- @diagnostic disable-next-line: param-type-mismatch
-  debug.sethook(function(_, line)
+  local hits = _G.__test_coverage_hits or {}
+  -- Every copy of this library in a process adds to the same hits.
+  --- @diagnostic disable-next-line: shared-name
+  _G.__test_coverage_hits = hits
+  --- @param line integer
+  local function hook(_, line)
     -- A line hook never fires inside itself.
     -- luacov: disable
     local info = debug.getinfo(2, 'S')
@@ -55,7 +56,10 @@ local function record_lines()
     end
     lines[line] = true
     -- luacov: enable
-  end, 'l')
+  end
+  -- The type stubs declare only the form that takes a thread first.
+  --- @diagnostic disable-next-line: param-type-mismatch
+  debug.sethook(hook, 'l')
 end
 
 --- Stop recording in the running editor and list its hits per file. It runs
@@ -121,7 +125,7 @@ end
 local function loader(f)
   local escaped = string
     .dump(f)
-    :gsub('[%z%c"\\\128-\255]', function(c) return ('\\%03d'):format(c:byte()) end)
+    :gsub('[%z%c"\\\128-\255]', function(c) return ('\\%03d'):format(assert(c:byte())) end)
   return ('loadstring("%s")'):format(escaped)
 end
 

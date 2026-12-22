@@ -69,6 +69,6 @@ has one job:
 
 The scripts are in `nvelope.json`, and [mise](https://mise.jdx.dev/) installs their
 tools: `nvl run ci` checks
-formatting, type-checks with `emmylua_check`, and runs the specs on each
+formatting, type-checks with `nvl check`, and runs the specs on each
 Neovim version in the test grid. See
 [AGENTS.md](AGENTS.md) for the full list.

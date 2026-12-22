@@ -46,20 +46,23 @@ local function diff(got, want)
   -- because a replaced line prints as a `-` line plus a `+` line and so costs
   -- two lines, not one. The table is built over suffixes, so the walk below
   -- runs forward from the first lines and emits the diff in order.
-  -- Integer keys say every cell is written before it is read, which an array
-  -- type would make each index re-narrow.
   local cost = {} --- @type table<integer, table<integer, integer>>
-  for i = m + 1, 1, -1 do
-    cost[i] = {}
-    for j = n + 1, 1, -1 do
-      if i > m then
-        cost[i][j] = n + 1 - j
-      elseif j > n then
-        cost[i][j] = m + 1 - i
-      elseif got[i] == want[j] then
-        cost[i][j] = cost[i + 1][j + 1]
+  --- @param i integer
+  --- @param j integer
+  --- @return integer
+  local function cost_of(i, j)
+    if i > m then return n + 1 - j end
+    if j > n then return m + 1 - i end
+    return assert(assert(cost[i])[j])
+  end
+  for i = m, 1, -1 do
+    local row = {} --- @type table<integer, integer>
+    cost[i] = row
+    for j = n, 1, -1 do
+      if got[i] == want[j] then
+        row[j] = cost_of(i + 1, j + 1)
       else
-        cost[i][j] = 1 + math.min(cost[i + 1][j], cost[i][j + 1])
+        row[j] = 1 + math.min(cost_of(i + 1, j), cost_of(i, j + 1))
       end
     end
   end
@@ -67,15 +70,16 @@ local function diff(got, want)
   local out = { '--- got', '+++ want' }
   local i, j = 1, 1
   while i <= m or j <= n do
-    if i <= m and j <= n and got[i] == want[j] then
-      out[#out + 1] = '  ' .. got[i]
+    local old, new = got[i], want[j]
+    if old and old == new then
+      out[#out + 1] = '  ' .. old
       i, j = i + 1, j + 1
-    elseif j > n or (i <= m and cost[i + 1][j] <= cost[i][j + 1]) then
+    elseif old and (not new or cost_of(i + 1, j) <= cost_of(i, j + 1)) then
       -- Deleting first on ties renders a replaced line as `-` then `+`.
-      out[#out + 1] = '- ' .. got[i]
+      out[#out + 1] = '- ' .. old
       i = i + 1
     else
-      out[#out + 1] = '+ ' .. want[j]
+      out[#out + 1] = '+ ' .. assert(new)
       j = j + 1
     end
   end
@@ -233,6 +237,8 @@ end
 -- so calling the namespace keeps the built-in `assert(value, msg)` form
 -- working. It is `ok`, inlined so `fail`'s level still lands on the spec.
 setmetatable(M, {
+  --- @param value any
+  --- @param msg string?
   __call = function(_, value, msg)
     if not value then fail('ok', msg, 'expected a truthy value', value, true) end
     return value

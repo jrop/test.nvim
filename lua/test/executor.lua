@@ -112,7 +112,8 @@ end
 --- @param emit test.executor.Emit
 local function run_case(case, emit)
   local name = suite.full_name(case)
-  if not case.fn then return emit { kind = 'pending', id = case.id, name = name } end
+  local run = case.fn
+  if not run then return emit { kind = 'pending', id = case.id, name = name } end
 
   emit { kind = 'start', id = case.id, name = name }
   local started = vim.uv.hrtime()
@@ -137,7 +138,7 @@ local function run_case(case, emit)
       ready = ready and attempt(hook)
     end
   end
-  if ready then attempt(case.fn) end
+  if ready then attempt(run) end
   for i = #scopes, 1, -1 do
     for _, hook in ipairs(scopes[i].after_each) do
       attempt(hook)
@@ -164,9 +165,9 @@ local function selected_cases(scope, ids, out)
   out = out or {}
   for _, child in ipairs(scope.children) do
     if child.children then
-      selected_cases(child --[[@as test.suite.Scope]], ids, out)
+      selected_cases(child, ids, out)
     elseif ids[child.id] then
-      out[#out + 1] = child --[[@as test.suite.Case]]
+      out[#out + 1] = child
     end
   end
   return out
@@ -208,9 +209,9 @@ local function run_scope(scope, path, ids, emit)
   else
     for _, child in ipairs(scope.children) do
       if child.children then
-        run_scope(child --[[@as test.suite.Scope]], path, ids, emit)
+        run_scope(child, path, ids, emit)
       elseif ids[child.id] then
-        run_case(child --[[@as test.suite.Case]], emit)
+        run_case(child, emit)
       end
     end
   end
@@ -339,7 +340,7 @@ local function kill(job) vim.uv.kill(-assert(job.pid), 'sigkill') end
 --- @return number
 local function wall_ms()
   local seconds, microseconds = assert(vim.uv.gettimeofday())
-  return seconds * 1000 + microseconds / 1000
+  return seconds * 1000 + (microseconds --[[@as integer]]) / 1000
 end
 
 --- Kill the worker once it has gone `timeout_ms` without writing a line. The
@@ -426,10 +427,9 @@ local function events_of(job)
   local events, reported = {}, {} --- @type test.executor.Event[], table<integer, true>
   for i, line in ipairs(lines) do
     local event, previous = line.event, lines[i - 1]
-    -- emmylua does not narrow on `kind` through the `test.executor.Event` alias.
     if event.kind == 'fail' then
       local from = previous and previous.offset or 0
-      (event --[[@as test.executor.FailEvent]]).output = nonempty(output:sub(from + 1, line.offset))
+      event.output = nonempty(output:sub(from + 1, line.offset))
     end
     if event.kind ~= 'start' and event.id then reported[event.id] = true end
     events[#events + 1] = event
@@ -449,10 +449,7 @@ local function events_of(job)
   -- in a case wrote that start last. Without one, e.g. in a `before_all`,
   -- the file takes the failure.
   local last = lines[#lines]
-  local running = last
-    and last.event.kind == 'start'
-    and last.event --[[@as test.executor.StartEvent]]
-    or nil
+  local running = last and last.event.kind == 'start' and last.event or nil
   events[#events + 1] = {
     kind = 'fail',
     id = running and running.id or nil,
@@ -462,7 +459,7 @@ local function events_of(job)
   }
   for _, id in ipairs(missing) do
     if not running or id ~= running.id then
-      local name = suite.full_name(job.file.cases[id])
+      local name = suite.full_name(assert(job.file.cases[id]))
       events[#events + 1] =
         { kind = 'fail', id = id, name = name, message = 'did not run: ' .. reason }
     end
@@ -497,12 +494,13 @@ function M.spawner(opts)
     local function emit_finished()
       while true do
         local job, previous = jobs[emitted + 1], jobs[emitted]
-        if not job or not job.events then return end
+        local events = job and job.events
+        if not job or not events then return end
         emitted = emitted + 1
         if not previous or previous.file ~= job.file then
           emit { kind = 'file', path = job.file.path }
         end
-        for _, event in ipairs(job.events) do
+        for _, event in ipairs(events) do
           emit(event)
         end
       end
@@ -525,7 +523,7 @@ function M.spawner(opts)
     emit_finished()
     while #queue > 0 or next(running) do
       while vim.tbl_count(running) < opts.jobs and #queue > 0 do
-        running[start(table.remove(queue, 1), opts)] = true
+        running[start(assert(table.remove(queue, 1)), opts)] = true
       end
       vim.wait(2 ^ 31 - 1, function()
         for job in pairs(running) do

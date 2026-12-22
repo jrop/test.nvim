@@ -824,7 +824,10 @@ end)
     local pid_file = dir .. '/worker.pid'
     local pid --- @type integer?
     local started = vim.wait(5000, function()
-      pid = vim.uv.fs_stat(pid_file) and tonumber(vim.fn.readfile(pid_file)[1] or '') or nil
+      pid = (
+        vim.uv.fs_stat(pid_file) and tonumber(vim.fn.readfile(pid_file)[1] or '')
+        or nil
+      ) --[[@as integer?]]
       return pid ~= nil
     end, 20)
     if not started then parent:kill 'sigkill' end

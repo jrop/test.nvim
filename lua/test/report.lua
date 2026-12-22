@@ -52,9 +52,7 @@ function Report:failed(failure, line)
 end
 
 --- Print one event. A case starting prints nothing; only its outcome does.
--- The union is spelled out because emmylua narrows a parameter on `kind` only
--- when its type is written inline, not through the `test.executor.Event` alias.
---- @param event test.executor.FileEvent|test.executor.LoadErrorEvent|test.executor.StartEvent|test.executor.PassEvent|test.executor.FailEvent|test.executor.PendingEvent
+--- @param event test.executor.Event
 function Report:event(event)
   if event.kind == 'file' then
     io.stdout:write(self.paint('bold', event.path), '\n')
@@ -111,9 +109,8 @@ function Report:summary()
       self:diff_colors(failure.message),
       '\n'
     )
-    if failure.output then
-      io.stdout:write(self.paint('dim', 'output:'), '\n', failure.output, '\n')
-    end
+    local output = failure.output
+    if output then io.stdout:write(self.paint('dim', 'output:'), '\n', output, '\n') end
   end
   --- @param count integer
   --- @param word string

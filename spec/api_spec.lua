@@ -47,7 +47,7 @@ describe('public API', function()
       'raises',
     })
     for _, name in ipairs(names) do
-      assert.deep_equal(type(assert[name]), 'function', name)
+      assert.deep_equal(type(rawget(assert, name)), 'function', name)
     end
     assert.deep_equal(type(getmetatable(assert).__call), 'function')
   end)
@@ -70,7 +70,7 @@ describe('public API', function()
     })
     assert.deep_equal(Nvim.__index, Nvim)
     for _, name in ipairs(public) do
-      assert.deep_equal(type(Nvim[name]), 'function', name)
+      assert.deep_equal(type(rawget(Nvim, name)), 'function', name)
     end
   end)
 end)

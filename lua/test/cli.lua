@@ -81,8 +81,8 @@ end
 --- @return string[]
 local function files_under(dir)
   local out = {}
-  -- math.huge is unbounded, but emmylua types `depth` as integer.
-  --- @diagnostic disable-next-line: param-type-mismatch
+  -- math.huge is unbounded, but its type is not `integer`, which `depth` has.
+  --- @diagnostic disable-next-line: assign-type-mismatch
   for rel, kind in vim.fs.dir(dir, { depth = math.huge }) do
     if kind == 'file' then out[#out + 1] = vim.fs.joinpath(dir, rel) end
   end

@@ -131,7 +131,7 @@ end
 --- @return string
 local function path_of(source)
   local path = source:sub(2)
-  if path:sub(1, 1) ~= '/' then path = vim.uv.cwd() .. '/' .. path end
+  if path:sub(1, 1) ~= '/' then path = assert(vim.uv.cwd()) .. '/' .. path end
   return vim.fs.normalize(path)
 end
 
@@ -238,7 +238,7 @@ end
 --- @return test.Suite
 function Suite:select(keep)
   local files = vim.tbl_map(function(file)
-    local ids = vim.tbl_filter(function(id) return keep(file.cases[id]) end, file.ids)
+    local ids = vim.tbl_filter(function(id) return keep(assert(file.cases[id])) end, file.ids)
     return vim.tbl_extend('force', file, { ids = ids })
   end, self.files)
   return setmetatable({ files = files }, Suite)

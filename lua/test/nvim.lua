@@ -131,8 +131,8 @@ Pending.__index = Pending
 -- The child reports back by running a Lua string in the host. That string sees
 -- only host globals, because a bundled module cannot be reached by `require`,
 -- so open jobs live in one global table keyed by id.
+--- @diagnostic disable-next-line: shared-name
 _G.__test_nvim_pending = _G.__test_nvim_pending or {}
-local next_id = 0
 
 --- Only the first result counts, because a second `done` must not change a
 --- value the host may already have read.
@@ -186,8 +186,9 @@ end
 --- @param f fun(done: fun(value?: any))
 --- @return test.Pending
 function Nvim:run_async(f)
-  next_id = next_id + 1
-  local id = next_id
+  -- The id of an anonymous namespace is unique in the session, so two copies of
+  -- this library never use the same one.
+  local id = vim.api.nvim_create_namespace ''
   local pending = setmetatable({ settled = false, listeners = {} }, Pending)
   _G.__test_nvim_pending[id] = pending
 

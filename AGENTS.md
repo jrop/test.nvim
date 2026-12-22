@@ -70,7 +70,7 @@ tools they use, `nvl` included:
 
 - `nvl run fmt` — format with `nvl fmt`
 - `nvl run fmt:check` — check formatting
-- `nvl run lint` — type-check with `emmylua_check` (warnings are errors)
+- `nvl run lint` — type-check with `nvl check`
 - `nvl run test` — run the specs with the library's own runner
 - `nvl run test:coverage` — the same, with a line-coverage report
 - `nvl run --neovim <version> test` — run the specs on one Neovim release

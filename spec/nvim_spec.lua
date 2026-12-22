@@ -184,7 +184,7 @@ describe('test.Nvim', function()
   it('captures the screen as one string per row', function()
     local screen = nv:screen()
     assert.deep_equal(#screen, 12)
-    assert.deep_equal(#screen[1], 40)
+    assert.deep_equal(#assert(screen[1]), 40)
   end)
 
   it('drains scheduled child work', function()
