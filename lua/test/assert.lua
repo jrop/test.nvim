@@ -4,7 +4,7 @@
 --- diff of the two values involved. Errors are raised at the caller's level, so
 --- a failure names the spec's line.
 --- @class test.assert
---- @overload fun(value: any, msg?: string): any
+--- @overload fun<T>(value: T?, msg?: string): T
 local M = {}
 
 --- An empty table is not a string list here, because it would print no lines
@@ -113,9 +113,10 @@ local function with_types(got, want, note)
   return ('%s (got a %s, want a %s)'):format(note, type(got), type(want))
 end
 
---- @param value any
+--- @generic T
+--- @param value T?
 --- @param msg? string
---- @return any value
+--- @return T value
 function M.ok(value, msg)
   if not value then fail('ok', msg, 'expected a truthy value', value, true) end
   return value

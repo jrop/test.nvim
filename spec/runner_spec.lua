@@ -800,7 +800,7 @@ end)
     }
     local code, out = cli(dir, { '--isolate', 'file' })
     assert.equal(code, 0, out)
-    local pid = assert(tonumber(vim.fn.readfile(dir .. '/leaked.pid')[1]))
+    local pid = math.floor(assert(tonumber(vim.fn.readfile(dir .. '/leaked.pid')[1])))
     -- The orphan is reaped soon after it dies; until then it still has a pid.
     local gone = vim.wait(2000, function() return vim.uv.kill(pid, 0) ~= 0 end, 20)
     if not gone then vim.uv.kill(pid, 'sigkill') end

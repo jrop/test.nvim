@@ -2,12 +2,8 @@
 -- stylua: ignore start
 ---@diagnostic disable
 local t = (function()
-  -- lua/nvelope/checks.lua, which nvelope generates for itself, holds a copy of
-  -- this file, so emmylua sees each class here twice.
-  --- @diagnostic disable: duplicate-type, duplicate-doc-field
-
   --- Checkers for LuaCATS types, one combinator per form an annotation can
-  --- write, and the registry that checks a value against a class by name. Each
+  --- write, and the functions that check a value against a class by name. Each
   --- check speaks in the annotation's words, such as
   --- `.mode: expected 'n'|'v', got "x"`.
   local M = {}
@@ -87,24 +83,15 @@ local t = (function()
     }
   end
 
-  --- Each built-in type is a checker under its name, such as `t.string` or
-  --- `t['nil']`. A `fun(...)` type is `t['function']`.
-  M.any = leaf('any', function() return true end)
-  M.unknown = leaf('unknown', function() return true end)
-  M['nil'] = leaf('nil', function(value) return value == nil end)
-  M.integer = leaf('integer', function(value) return type(value) == 'number' and value % 1 == 0 end)
-  M.lightuserdata = leaf('lightuserdata', function(value) return type(value) == 'userdata' end)
-  for _, name in ipairs {
-    'string',
-    'number',
-    'boolean',
-    'table',
-    'function',
-    'thread',
-    'userdata',
-  } do
-    M[name] = leaf(name, function(value) return type(value) == name end)
+  --- @param name type
+  --- @return nvelope.types.Checker
+  local function basic(name)
+    return leaf(name, function(value) return type(value) == name end)
   end
+
+  M.integer = leaf('integer', function(value) return type(value) == 'number' and value % 1 == 0 end)
+  M.string = basic 'string'
+  M.number = basic 'number'
 
   --- @param value string|number|boolean
   --- @return nvelope.types.Checker
@@ -251,33 +238,6 @@ local t = (function()
   --- @field predicate nvelope.types.Predicate
   --- @field expects string how an error names what passes
 
-  --- The refinement of each refined class or alias, by name, which `refine` sets.
-  --- @type table<string, nvelope.types.Refinement>
-  M.refinements = {}
-
-  --- A refined class or alias: a refined alias checks `inner`, its type, first,
-  --- and a refined class has no `inner`, so its predicate alone decides.
-  --- @param name string
-  --- @param inner? nvelope.types.Checker
-  --- @return nvelope.types.Checker
-  function M.refined(name, inner)
-    return {
-      text = name,
-      check = function(value, path, problems)
-        local refinement = M.refinements[name]
-        if not refinement then
-          error(("%s is refined, but types.refine('%s', ...) has not run"):format(name, name), 0)
-        end
-        local before = #problems
-        if inner then inner.check(value, path, problems) end
-        if #problems > before then return end
-        if not refinement.predicate(value) then
-          mismatch(problems, path, refinement.expects, value)
-        end
-      end,
-    }
-  end
-
   --- @param name string
   --- @param problems nvelope.types.Problem[]
   --- @return string
@@ -295,75 +255,59 @@ local t = (function()
     return table.concat(lines, '\n')
   end
 
-  --- @class nvelope.types.Registry
-  --- @field check fun(value: any, name: string, what?: string): any `value`, or an error that lists each mismatch, which starts with `what` or else `name`
-  --- @field check_list fun(value: any, name: string, what?: string): any[] `value`, when each item matches `name`, or an error that starts with `what` or else `name[]`
-  --- @field check_json fun(text: string?, name: string, what?: string): any the JSON `text`, with null as nil, checked as `check` does; text that is not JSON is an error of the same form
-  --- @field check_json_list fun(text: string?, name: string, what?: string): any[] the JSON `text`, with null as nil, checked as `check_list` does
-  --- @field refine fun(name: string, predicate: nvelope.types.Predicate, expects: string) sets the predicate of the refined class or alias `name`
+  --- @param name string
+  --- @return nvelope.types.Checker
+  local function resolve(name)
+    local checker = M.entries[name]
+    if checker then return checker end
+    error(("unknown class or alias '%s': run `nvl build` after adding a check"):format(name), 3)
+  end
 
-  --- Checks against the classes and aliases in `entries`, by name.
-  --- @return nvelope.types.Registry
-  function M.registry()
-    --- @param name string
-    --- @return nvelope.types.Checker
-    local function resolve(name)
-      local checker = M.entries[name]
-      if checker then return checker end
-      error(("unknown class or alias '%s': run `nvl build` after adding a check"):format(name), 3)
+  --- @param checker nvelope.types.Checker
+  --- @param value any
+  --- @param label string
+  local function verify(checker, value, label)
+    local problems = {}
+    checker.check(value, '', problems)
+    if #problems > 0 then error(report(label, problems), 3) end
+  end
+
+  --- @param text string?
+  --- @param label string
+  --- @return any
+  local function parse(text, label)
+    if type(text) ~= 'string' then
+      error(('%s: expected JSON text, got %s'):format(label, vim.inspect(text)), 3)
     end
+    local ok, value = pcall(vim.json.decode, text, { luanil = { object = true, array = true } })
+    if not ok then error(('%s: invalid JSON: %s'):format(label, value), 3) end
+    return value
+  end
 
-    --- @param checker nvelope.types.Checker
-    --- @param value any
-    --- @param label string
-    local function verify(checker, value, label)
-      local problems = {}
-      checker.check(value, '', problems)
-      if #problems > 0 then error(report(label, problems), 3) end
-    end
+  --- `value`, or an error that lists each mismatch and starts with `what` or else
+  --- `name`.
+  --- @param value any
+  --- @param name string
+  --- @param what? string
+  --- @return any
+  function M.check(value, name, what)
+    verify(resolve(name), value, what or name)
+    return value
+  end
 
-    --- @param text string?
-    --- @param label string
-    --- @return any
-    local function parse(text, label)
-      if type(text) ~= 'string' then
-        error(('%s: expected JSON text, got %s'):format(label, vim.inspect(text)), 3)
-      end
-      local ok, value = pcall(vim.json.decode, text, { luanil = { object = true, array = true } })
-      if not ok then error(('%s: invalid JSON: %s'):format(label, value), 3) end
-      return value
-    end
-
-    return {
-      refine = function(name, predicate, expects)
-        resolve(name)
-        M.refinements[name] = { predicate = predicate, expects = expects }
-      end,
-      check = function(value, name, what)
-        verify(resolve(name), value, what or name)
-        return value
-      end,
-      check_list = function(value, name, what)
-        verify(M.array(resolve(name)), value, what or name .. '[]')
-        return value
-      end,
-      check_json = function(text, name, what)
-        local checker, label = resolve(name), what or name
-        local value = parse(text, label)
-        verify(checker, value, label)
-        return value
-      end,
-      check_json_list = function(text, name, what)
-        local checker, label = M.array(resolve(name)), what or name .. '[]'
-        local value = parse(text, label)
-        verify(checker, value, label)
-        return value
-      end,
-    }
+  --- The JSON `text`, with null as nil, checked as `check` does.
+  --- @param text string?
+  --- @param name string
+  --- @param what? string
+  --- @return any
+  function M.check_json(text, name, what)
+    local checker, label = resolve(name), what or name
+    local value = parse(text, label)
+    verify(checker, value, label)
+    return value
   end
 
   return M
-
 end)()
 
 local entries = t.entries
@@ -373,9 +317,21 @@ entries['test.NvimStartOpts'] = t.record('test.NvimStartOpts', {
   rows = t.optional(t.integer),
   rtp = t.optional(t.string),
 }, { exact = true })
-entries['test.coverage.Export'] = t.array(t.record('[string, integer[]]', { t.string, t.array(t.integer) }, { exact = true }))
-entries['test.executor.Assignment'] = t.record('test.executor.Assignment', { ids = t.array(t.integer), path = t.string }, { exact = true })
-entries['test.executor.Event'] = t.union(t.ref 'test.executor.FileEvent', t.ref 'test.executor.LoadErrorEvent', t.ref 'test.executor.StartEvent', t.ref 'test.executor.PassEvent', t.ref 'test.executor.FailEvent', t.ref 'test.executor.PendingEvent')
+entries['test.coverage.Export'] =
+  t.array(t.record('[string, integer[]]', { t.string, t.array(t.integer) }, { exact = true }))
+entries['test.executor.Assignment'] = t.record(
+  'test.executor.Assignment',
+  { ids = t.array(t.integer), path = t.string },
+  { exact = true }
+)
+entries['test.executor.Event'] = t.union(
+  t.ref 'test.executor.FileEvent',
+  t.ref 'test.executor.LoadErrorEvent',
+  t.ref 'test.executor.StartEvent',
+  t.ref 'test.executor.PassEvent',
+  t.ref 'test.executor.FailEvent',
+  t.ref 'test.executor.PendingEvent'
+)
 entries['test.executor.FailEvent'] = t.record('test.executor.FailEvent', {
   id = t.optional(t.integer),
   kind = t.literal 'fail',
@@ -384,14 +340,36 @@ entries['test.executor.FailEvent'] = t.record('test.executor.FailEvent', {
   name = t.string,
   output = t.optional(t.string),
 }, { exact = true })
-entries['test.executor.FileEvent'] = t.record('test.executor.FileEvent', { kind = t.literal 'file', path = t.string }, { exact = true })
-entries['test.executor.LoadErrorEvent'] = t.record('test.executor.LoadErrorEvent', { kind = t.literal 'load_error', message = t.string, path = t.string }, { exact = true })
-entries['test.executor.PassEvent'] = t.record('test.executor.PassEvent', { id = t.integer, kind = t.literal 'pass', ms = t.number, name = t.string }, { exact = true })
-entries['test.executor.PendingEvent'] = t.record('test.executor.PendingEvent', { id = t.integer, kind = t.literal 'pending', name = t.string }, { exact = true })
-entries['test.executor.StartEvent'] = t.record('test.executor.StartEvent', { id = t.integer, kind = t.literal 'start', name = t.string }, { exact = true })
-entries['test.executor.WorkerLine'] = t.record('test.executor.WorkerLine', { event = t.ref 'test.executor.Event', offset = t.integer }, { exact = true })
-
-local registry = t.registry()
+entries['test.executor.FileEvent'] = t.record(
+  'test.executor.FileEvent',
+  { kind = t.literal 'file', path = t.string },
+  { exact = true }
+)
+entries['test.executor.LoadErrorEvent'] = t.record(
+  'test.executor.LoadErrorEvent',
+  { kind = t.literal 'load_error', message = t.string, path = t.string },
+  { exact = true }
+)
+entries['test.executor.PassEvent'] = t.record(
+  'test.executor.PassEvent',
+  { id = t.integer, kind = t.literal 'pass', ms = t.number, name = t.string },
+  { exact = true }
+)
+entries['test.executor.PendingEvent'] = t.record(
+  'test.executor.PendingEvent',
+  { id = t.integer, kind = t.literal 'pending', name = t.string },
+  { exact = true }
+)
+entries['test.executor.StartEvent'] = t.record(
+  'test.executor.StartEvent',
+  { id = t.integer, kind = t.literal 'start', name = t.string },
+  { exact = true }
+)
+entries['test.executor.WorkerLine'] = t.record(
+  'test.executor.WorkerLine',
+  { event = t.ref 'test.executor.Event', offset = t.integer },
+  { exact = true }
+)
 
 local M = {}
 
@@ -402,16 +380,7 @@ local M = {}
 ---@param name `T`
 ---@param what? string names the value in the error, in place of `name`
 ---@return T
-function M.check(value, name, what) return registry.check(value, name, what) end
-
---- `value`, when each of its items matches the LuaCATS class or alias
---- `name`. Otherwise raise an error that lists each mismatch.
----@generic T
----@param value any
----@param name `T`
----@param what? string names the value in the error, in place of `name[]`
----@return T[]
-function M.check_list(value, name, what) return registry.check_list(value, name, what) end
+function M.check(value, name, what) return t.check(value, name, what) end
 
 --- The JSON `text`, with null as nil, when it matches the LuaCATS class or
 --- alias `name`. Otherwise raise an error that lists each mismatch, or
@@ -421,28 +390,7 @@ function M.check_list(value, name, what) return registry.check_list(value, name,
 ---@param name `T`
 ---@param what? string names the value in the error, in place of `name`
 ---@return T
-function M.check_json(text, name, what) return registry.check_json(text, name, what) end
-
---- The JSON `text`, with null as nil, when each of its items matches the
---- LuaCATS class or alias `name`. Otherwise raise as `check_json` does.
----@generic T
----@param text string?
----@param name `T`
----@param what? string names the value in the error, in place of `name[]`
----@return T[]
-function M.check_json_list(text, name, what)
-  return registry.check_json_list(text, name, what)
-end
-
---- Refine the LuaCATS class or alias `name` with `predicate`, for what its
---- type cannot say, such as a range. A refined alias checks its type first,
---- then calls `predicate`. A refined class is an object, so `predicate`
---- alone decides, e.g. by its metatable, and must not read its fields.
----@generic T
----@param name `T`
----@param predicate fun(value: T): boolean
----@param expects string how an error names what passes, such as `a number in 0..1`
-function M.refine(name, predicate, expects) return registry.refine(name, predicate, expects) end
+function M.check_json(text, name, what) return t.check_json(text, name, what) end
 
 return M
 -- stylua: ignore end
