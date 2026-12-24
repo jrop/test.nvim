@@ -9,11 +9,11 @@ local M = {}
 
 --- An empty table is not a string list here, because it would print no lines
 --- and leave a failure with an empty diff; `vim.inspect` prints it as `{}`.
---- @param value any
+--- @param value unknown
 --- @return boolean
 local function is_string_list(value)
   if type(value) ~= 'table' or #value == 0 or not vim.islist(value) then return false end
-  for _, v in ipairs(value) do
+  for _, v in ipairs(value --[[@as unknown[] ]]) do
     if type(v) ~= 'string' then return false end
   end
   return true
@@ -23,13 +23,15 @@ end
 --- strings print one entry per line, because `vim.inspect` would put a whole
 --- buffer on one line and make its diff useless. Each entry is quoted, so
 --- trailing whitespace and a number standing in for a string stay visible.
---- @param value any
+--- @param value unknown
 --- @return string[]
 local function lines_of(value)
   if type(value) == 'string' then
     return vim.tbl_map(vim.inspect, vim.split(value, '\n', { plain = true }))
   end
-  if is_string_list(value) then return vim.tbl_map(vim.inspect, value) end
+  if is_string_list(value) then
+    return vim.tbl_map(vim.inspect, value --[[@as string[] ]])
+  end
   return vim.split(vim.inspect(value), '\n', { plain = true })
 end
 
@@ -93,8 +95,8 @@ end
 --- @param name string
 --- @param msg string?
 --- @param note string
---- @param got any
---- @param want any
+--- @param got unknown
+--- @param want unknown
 --- @return never
 local function fail(name, msg, note, got, want)
   local header = name .. ' failed' .. (msg and (': ' .. msg) or '')
@@ -104,8 +106,8 @@ end
 --- A string and a list of the same lines print alike, and so do `1` and a
 --- table holding `1` on one line, so a mismatch in type alone would show a
 --- diff with no changed lines. The note names both types.
---- @param got any
---- @param want any
+--- @param got unknown
+--- @param want unknown
 --- @param note string
 --- @return string
 local function with_types(got, want, note)
@@ -125,7 +127,7 @@ end
 --- Check that `value` is `nil` or `vim.NIL`. Both count, because a `nil`
 --- returned from the child arrives in the host as `vim.NIL`: msgpack carries
 --- nil as a value, and a Lua table cannot hold `nil`.
---- @param value any
+--- @param value unknown
 --- @param msg? string
 function M.is_nil(value, msg)
   if value == nil or value == vim.NIL then return end
@@ -134,8 +136,8 @@ end
 
 --- Check identity with `==`, so two tables pass only when they are the same
 --- table. Use `deep_equal` to compare contents.
---- @param got any
---- @param want any
+--- @param got unknown
+--- @param want unknown
 --- @param msg? string
 function M.equal(got, want, msg)
   if got == want then return end
@@ -146,32 +148,32 @@ function M.equal(got, want, msg)
   fail('equal', msg, note, got, want)
 end
 
---- @param got any
---- @param want any
+--- @param got unknown
+--- @param want unknown
 --- @param msg? string
 function M.not_equal(got, want, msg)
   if got ~= want then return end
   fail('not_equal', msg, 'expected different values, got the same value twice', got, want)
 end
 
---- @param got any
---- @param want any
+--- @param got unknown
+--- @param want unknown
 --- @param msg? string
 function M.deep_equal(got, want, msg)
   if vim.deep_equal(got, want) then return end
   fail('deep_equal', msg, with_types(got, want, 'expected equal contents'), got, want)
 end
 
---- @param got any
---- @param want any
+--- @param got unknown
+--- @param want unknown
 --- @param msg? string
 function M.not_deep_equal(got, want, msg)
   if not vim.deep_equal(got, want) then return end
   fail('not_deep_equal', msg, 'expected different contents, got equal ones', got, want)
 end
 
---- @param list any[]
---- @param needle any
+--- @param list unknown[]
+--- @param needle unknown
 --- @return boolean
 local function list_has(list, needle)
   for _, v in ipairs(list) do
@@ -183,8 +185,8 @@ end
 --- Check that a string holds `needle` as a plain substring, or that a list
 --- holds an element deep-equal to `needle`. Substrings are plain because `-`
 --- and `+` are pattern quantifiers and are also what specs look for in diffs.
---- @param haystack string|any[]
---- @param needle any
+--- @param haystack string|unknown[]
+--- @param needle unknown
 --- @param msg? string
 function M.contains(haystack, needle, msg)
   if type(haystack) ~= 'string' and type(haystack) ~= 'table' then
@@ -193,7 +195,7 @@ function M.contains(haystack, needle, msg)
   if type(haystack) == 'string' and type(needle) ~= 'string' then
     error('contains: a string haystack needs a string needle, got ' .. type(needle), 2)
   end
-  if type(haystack) == 'string' and haystack:find(needle, 1, true) then return end
+  if type(haystack) == 'string' and haystack:find(needle --[[@as string]], 1, true) then return end
   if type(haystack) == 'table' and list_has(haystack, needle) then return end
   fail(
     'contains',
@@ -219,7 +221,7 @@ end
 --- @param fn function
 --- @param expected? string
 --- @param msg? string
---- @return any err
+--- @return unknown err
 function M.raises(fn, expected, msg)
   local results = { pcall(fn) }
   if results[1] then
@@ -227,6 +229,7 @@ function M.raises(fn, expected, msg)
     local note = 'expected the function to raise, but it returned (got)'
     fail('raises', msg, note, returned, expected or 'an error')
   end
+  --- @type unknown
   local err = results[2]
   if expected == nil then return err end
   local text = type(err) == 'string' and err or vim.inspect(err)
@@ -238,7 +241,7 @@ end
 -- so calling the namespace keeps the built-in `assert(value, msg)` form
 -- working. It is `ok`, inlined so `fail`'s level still lands on the spec.
 setmetatable(M, {
-  --- @param value any
+  --- @param value unknown
   --- @param msg string?
   __call = function(_, value, msg)
     if not value then fail('ok', msg, 'expected a truthy value', value, true) end

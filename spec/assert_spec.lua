@@ -5,8 +5,8 @@ local Test = require 'test'
 local describe, it = Test.describe, Test.it
 local T = Test.assert
 
---- @param want any
---- @param got any
+--- @param want unknown
+--- @param got unknown
 local function same(want, got)
   assert(vim.deep_equal(want, got), ('want %s, got %s'):format(vim.inspect(want), vim.inspect(got)))
 end

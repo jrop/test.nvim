@@ -42,7 +42,7 @@ Examples:
   nvim -l lua/myplugin/vendor/test.lua --isolate case --timeout 5000
 ]]
 
---- @type table<string, any>
+--- @type table<string, string|string[]>
 local ARGS_SPEC = {
   ['--exclude'] = { 'string' },
   ['--filter'] = 'string',
@@ -160,7 +160,7 @@ end
 
 --- How the run is spread over processes, or nil for a run in this one.
 --- `--isolate` or `--jobs` asks for processes, and the other takes a default.
---- @param parsed table<string, any>
+--- @param parsed { ['--isolate']: string?, ['--jobs']: number?, ['--timeout']: number? }
 --- @param entry string  the running `test.lua`, which each worker runs again
 --- @return test.executor.Options?
 local function isolation(parsed, entry)
@@ -182,8 +182,8 @@ local function isolation(parsed, entry)
   end
   return {
     per_case = unit == 'case',
-    jobs = jobs or vim.uv.available_parallelism(),
-    timeout_ms = timeout,
+    jobs = jobs --[[@as integer?]] or vim.uv.available_parallelism(),
+    timeout_ms = timeout --[[@as integer?]],
     entry = vim.fs.normalize(vim.fn.fnamemodify(entry, ':p')),
   }
 end
@@ -198,7 +198,7 @@ function M.main(argv)
   -- directory the run starts from.
   package.path = 'lua/?.lua;lua/?/init.lua;' .. package.path
 
-  --- @param err any
+  --- @param err unknown
   --- @return integer
   local function usage_error(err)
     io.stderr:write('test: ', tostring(err), '\n\n', USAGE)
@@ -214,6 +214,7 @@ function M.main(argv)
     return 0
   end
 
+  --- @type string[]
   local includes = #parsed._ > 0 and parsed._ or { 'spec' }
   local found_ok, paths = pcall(
     function() return find_specs(includes, vim.tbl_map(compile, parsed['--exclude'] or {})) end
@@ -235,6 +236,7 @@ function M.main(argv)
   local suite = require 'test.suite'
   local executor = require 'test.executor'
   local run = suite.Suite.collect(paths)
+  --- @type string?
   local filter = parsed['--filter']
   if filter then
     run = run:select(function(case) return suite.full_name(case):find(filter, 1, true) ~= nil end)

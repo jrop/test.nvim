@@ -1,5 +1,3 @@
----@diagnostic disable: global-in-non-module
-
 local coverage = require 'test.coverage'
 local types = require 'test.types'
 
@@ -75,11 +73,11 @@ function Nvim.script(path, args, opts)
 end
 
 --- @param method string
---- @param ... any
+--- @param ... unknown
 function Nvim:request(method, ...) return vim.rpcrequest(self.chan, method, ...) end
 
 --- @param method string
---- @param ... any
+--- @param ... unknown
 function Nvim:notify(method, ...) vim.rpcnotify(self.chan, method, ...) end
 
 -- What `run` executes in the child. The child reports an error raised in one
@@ -101,15 +99,16 @@ return { result = result, errmsg = errmsg }
 --- Run a function inside the child and return its result.
 --- The function is serialized via `string.dump` - upvalues are NOT preserved,
 --- so pass the data it needs as arguments.
---- @param f fun(...): any
---- @param ... any  arguments forwarded to `f`
---- @return any
+--- @generic T
+--- @param f fun(...): T
+--- @param ... unknown  arguments forwarded to `f`
+--- @return T
 function Nvim:run(f, ...)
   local reply = self:request(
     'nvim_exec_lua',
     RUN,
     { string.dump(f), ... }
-  ) --[[@as { result: any, errmsg: string }]]
+  ) --[[@as { result: T, errmsg: string }]]
   if reply.errmsg ~= '' then error('the child reported an error: ' .. reply.errmsg, 2) end
   return reply.result
 end
@@ -123,8 +122,8 @@ end
 --- @class test.Pending
 --- @field settled boolean
 --- @field ok boolean?  false when the job raised
---- @field value any  the value passed to `done`, or the job's error
---- @field listeners fun(ok: boolean, value: any)[]
+--- @field value? unknown  the value passed to `done`, or the job's error
+--- @field listeners fun(ok: boolean, value: unknown)[]
 local Pending = {}
 Pending.__index = Pending
 
@@ -137,7 +136,7 @@ _G.__test_nvim_pending = _G.__test_nvim_pending or {}
 --- Only the first result counts, because a second `done` must not change a
 --- value the host may already have read.
 --- @param ok boolean
---- @param value any
+--- @param value unknown
 function Pending:settle(ok, value)
   if self.settled then return end
   self.settled, self.ok, self.value = true, ok, value
@@ -150,7 +149,7 @@ end
 --- Block until the job settles, and return its value. Raises when the job
 --- raised, or when it has not settled after `timeout_ms` (default 2000).
 --- @param timeout_ms? integer
---- @return any
+--- @return unknown
 function Pending:wait(timeout_ms)
   timeout_ms = timeout_ms or 2000
   if not vim.wait(timeout_ms, function() return self.settled end, 1) then
@@ -165,7 +164,7 @@ end
 --- child's result only while its own event loop runs, i.e., inside some
 --- `vim.wait`. An error raised by `cb` surfaces in that RPC handler, not in the
 --- spec, so `cb` should record what it saw and leave assertions to the spec.
---- @param cb fun(ok: boolean, value: any)
+--- @param cb fun(ok: boolean, value: unknown)
 function Pending:on_settled(cb)
   -- A job that already settled still calls back on a later tick, so `cb`
   -- never runs before the line after `on_settled`, whichever finished first.
@@ -183,7 +182,7 @@ end
 --- passed to `done` settles the result, and so does an error raised before it.
 --- The function is `string.dump`'d, so it cannot capture upvalues - use child
 --- globals for state it must read.
---- @param f fun(done: fun(value?: any))
+--- @param f fun(done: fun(value?: unknown))
 --- @return test.Pending
 function Nvim:run_async(f)
   -- The id of an anonymous namespace is unique in the session, so two copies of
@@ -227,6 +226,7 @@ end
 --- Simpler than feedkeys: no mode, no escape_ks - just virtual typing.
 --- @param keys string  key notation (e.g. "ihello\<Esc>")
 function Nvim:input(keys)
+  --- @type string
   local translated = self:request('nvim_replace_termcodes', keys, true, true, true)
   return self:request('nvim_input', translated)
 end
@@ -246,7 +246,7 @@ function Nvim:screen()
       lines[r] = table.concat(row)
     end
     return lines
-  end) --[[@as string[] ]]
+  end)
 end
 
 --- Wait until the work already queued with `vim.schedule` in the child has
@@ -304,7 +304,7 @@ function Nvim:stop()
   end
 
   -- Raise only once the child is gone, so a failing stop does not leak it.
-  local errmsg = answered and reply.ok and reply.value or ''
+  local errmsg = answered and reply.ok and reply.value --[[@as string]] or ''
   if errmsg ~= '' then error('the child reported an error: ' .. errmsg, 2) end
 end
 

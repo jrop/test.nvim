@@ -4,7 +4,7 @@ local assert = Test.assert
 
 --- Sorted public names. `__index` is the class table's metatable hook, not a
 --- name the harness exposes.
---- @param t table<string, any>
+--- @param t table<string, unknown>
 --- @return string[]
 local function api_names(t)
   local out = {} --- @type string[]

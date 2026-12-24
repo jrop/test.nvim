@@ -5,7 +5,6 @@
 -- `__test_coverage_hits`: `__test_coverage_hits[source][line]` is true once
 -- `line` of the chunk named `source` has run. Only that process's own hook
 -- writes the table, and only `export_hits` reads it.
---- @diagnostic disable: global-in-non-module
 
 local types = require 'test.types'
 
@@ -39,6 +38,7 @@ local prior_hook = {}
 --- Install the line hook in the running editor. The same function runs in the
 --- host and, through `--cmd`, in each other process, so it has no upvalues.
 local function record_lines()
+  --- @type table<string, table<integer, true>>
   local hits = _G.__test_coverage_hits or {}
   -- Every copy of this library in a process adds to the same hits.
   --- @diagnostic disable-next-line: shared-name
@@ -58,7 +58,6 @@ local function record_lines()
     -- luacov: enable
   end
   -- The type stubs declare only the form that takes a thread first.
-  --- @diagnostic disable-next-line: param-type-mismatch
   debug.sethook(hook, 'l')
 end
 
@@ -71,7 +70,9 @@ local function export_hits()
   debug.sethook()
   -- luacov: disable
   local out = {}
-  for source, lines in pairs(_G.__test_coverage_hits) do
+  for source, lines in pairs(
+    _G.__test_coverage_hits --[[@as table<string, table<integer, true>>]]
+  ) do
     -- A chunk name that starts with `@` names a file, often relative to this
     -- process's cwd, which another process does not know. So the path is made
     -- absolute here, where the cwd is right -- unless the process changed
@@ -106,7 +107,6 @@ local function write_at_exit(dir, export)
     -- luacov: enable
   end
   local exit = os.exit
-  --- @diagnostic disable-next-line: duplicate-set-field
   os.exit = function(...)
     write()
     -- `write` has turned the hook off.
@@ -149,6 +149,7 @@ end
 --- processes it starts, such as an isolated worker's child editors.
 --- @return string[]
 function M.argv()
+  --- @type string?
   local dir = run_dir or _G.__test_coverage_dir
   if not dir then return {} end
   local chunk = ('lua __test_coverage_dir = %q; %s(); %s(%q, %s)'):format(
@@ -172,10 +173,9 @@ function M.stop()
   -- `export_hits` has turned the hook off, and this line turns it back on.
   -- The type stubs declare only the form that takes a thread first.
   -- luacov: disable
-  --- @diagnostic disable-next-line: param-type-mismatch
   debug.sethook(unpack(prior_hook))
   -- luacov: enable
-  for _, path in ipairs(vim.fn.glob(dir .. '/*.json', true, true)) do
+  for _, path in ipairs(vim.fn.glob(dir .. '/*.json', true, true) --[[@as string[] ]]) do
     -- A process killed partway through its write leaves a truncated file,
     -- which does not decode. Losing that one process's hits is better than
     -- failing the whole report.
@@ -203,12 +203,14 @@ end
 local function executable_lines(path)
   local chunk, err = loadfile(path)
   if not chunk then return nil, err end
+  --- @type { funcbc: function, funcinfo: function, funck: function }
   local util = require 'jit.util'
   local lines = {}
   --- @param fn function
   local function walk(fn)
     local pc = 1
     while util.funcbc(fn, pc) do
+      --- @type integer?
       local line = util.funcinfo(fn, pc).currentline
       if line then lines[line] = true end
       pc = pc + 1
@@ -216,6 +218,7 @@ local function executable_lines(path)
     -- Negative constant indices hold a function's nested prototypes.
     local i = -1
     while true do
+      --- @type unknown
       local constant = util.funck(fn, i)
       if constant == nil then break end
       if type(constant) == 'proto' then walk(constant) end
@@ -257,7 +260,7 @@ local function hits_by_path(run)
   local by_path = {}
   for _, export in ipairs(run) do
     for _, entry in ipairs(export) do
-      local merged = by_path[entry[1]] or {}
+      local merged = by_path[entry[1]] or {} --- @type table<integer, true>
       by_path[entry[1]] = merged
       for _, line in ipairs(entry[2]) do
         merged[line] = true

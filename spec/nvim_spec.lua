@@ -1,5 +1,3 @@
---- @diagnostic disable: global-in-non-module
-
 local Test = require 'test'
 local describe, it, before_each, after_each =
   Test.describe, Test.it, Test.before_each, Test.after_each
@@ -24,6 +22,7 @@ describe('test.Nvim', function()
 
   it('passes arguments to the child function', function()
     local result = nv:run(function(...)
+      --- @type string, string
       local a, b = ...
       return a .. b
     end, 'x', 'y')
@@ -234,7 +233,7 @@ describe('test.Nvim.start', function()
   end)
 
   it('rejects an option of the wrong type', function()
-    local rows = '12' --[[@as any]]
+    local rows = '12' --[[@as unknown]]
     local opts = { rows = rows } --[[@as test.NvimStartOpts]]
     assert.raises(
       function() Nvim.start(opts) end,
