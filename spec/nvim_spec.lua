@@ -180,6 +180,12 @@ describe('test.Nvim', function()
     assert.deep_equal(lines, { 'hello' })
   end)
 
+  it('presses special keys, and types a notation escaped with <lt>', function()
+    nv:input 'iab<BS>c<Left>X<lt>Esc><Esc>'
+    local lines = nv:run(function() return vim.api.nvim_buf_get_lines(0, 0, -1, false) end)
+    assert.deep_equal(lines, { 'aX<Esc>c' })
+  end)
+
   it('captures the screen as one string per row', function()
     local screen = nv:screen()
     assert.deep_equal(#screen, 12)

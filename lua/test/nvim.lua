@@ -222,14 +222,12 @@ end
 -- Input, screen, and waiting
 --------------------------------------------------------------------------------
 
---- Type keys into the child nvim, auto-translating key-notation.
---- Simpler than feedkeys: no mode, no escape_ks - just virtual typing.
---- @param keys string  key notation (e.g. "ihello\<Esc>")
-function Nvim:input(keys)
-  --- @type string
-  local translated = self:request('nvim_replace_termcodes', keys, true, true, true)
-  return self:request('nvim_input', translated)
-end
+--- Type keys into the child nvim, as a user would. `nvim_input` reads key
+--- notation itself, so the keys must reach it untranslated: it would type the
+--- bytes of an already translated `<BS>` as text. Write a literal `<` that
+--- starts a key name as `<lt>`.
+--- @param keys string  key notation, such as `ihello<Esc>`
+function Nvim:input(keys) return self:request('nvim_input', keys) end
 
 --- Read the rendered grid, one string per row, status and command lines
 --- included.
