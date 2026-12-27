@@ -49,7 +49,7 @@ describe('public API', function()
     for _, name in ipairs(names) do
       assert.deep_equal(type(rawget(assert, name)), 'function', name)
     end
-    assert.deep_equal(type(getmetatable(assert).__call), 'function')
+    assert.deep_equal(type(assert(getmetatable(assert)).__call), 'function')
   end)
 
   it('exports the Nvim class surface', function()
